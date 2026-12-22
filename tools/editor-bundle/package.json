@@ -1,0 +1,16 @@
+{
+    "name": "msk-editor-bundle",
+    "private": true,
+    "type": "module",
+    "description": "Builds assets/js/libs/tiptap.min.js, the only third-party code used by editor.html. The site has no build step, so the result is committed. Only needed again when upgrading TipTap.",
+    "scripts": {
+        "build": "esbuild entry.js --bundle --minify --format=iife --target=es2020,safari15 --legal-comments=none \"--banner:js=/*! TipTap (c) Tiptap GmbH, ProseMirror (c) Marijn Haverbeke and others. MIT License. Built by tools/editor-bundle. */\" --outfile=../../assets/js/libs/tiptap.min.js"
+    },
+    "devDependencies": {
+        "@tiptap/core": "3.35.3",
+        "@tiptap/extensions": "3.35.3",
+        "@tiptap/pm": "3.35.3",
+        "@tiptap/starter-kit": "3.35.3",
+        "esbuild": "0.28.2"
+    }
+}

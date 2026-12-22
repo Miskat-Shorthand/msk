@@ -25,9 +25,29 @@ jobs:
   # Build job
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # commits the rebuilt index
+      pages: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      # Articles published from editor.html arrive without the article and search
+      # index, so rebuild both here before the site goes out.
+      - name: Rebuild article and search index
+        run: npm run build
+      # Pushes made with GITHUB_TOKEN don't start workflows, so this can't loop.
+      - name: Commit the index if it changed
+        run: |
+          git add -A -- assets/articles-index.json assets/search-index.json
+          for path in sitemap.xml feeds; do
+            if [ -e "$path" ]; then git add -A -- "$path"; fi
+          done
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore: rebuild article index"
+            git push origin "HEAD:${GITHUB_REF_NAME}" || echo "::notice::${GITHUB_REF_NAME} has moved on; the run for the newer commit will store the index."
+          fi
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Build with Jekyll

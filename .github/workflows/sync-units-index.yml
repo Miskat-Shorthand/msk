@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write # starts the deploy workflow
 
 concurrency:
   group: sync-units-index
@@ -59,3 +60,10 @@ jobs:
           git commit -m "chore: sync units structure from Drive"
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      # A push made with GITHUB_TOKEN doesn't start the deploy workflow by itself.
+      - name: Deploy the updated index
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run jekyll-gh-pages.yml --ref "${GITHUB_REF_NAME}"
