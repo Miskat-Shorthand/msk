@@ -16,7 +16,6 @@
   var UNITS_INDEX_URL = "assets/units-index.json";
   var MAX_RESULTS = 50;
   var DEBOUNCE_MS = 150;
-  var LOCALE_MAP = { en: "en-US", id: "id-ID", ms: "ms-MY" };
 
   var state = {
     loaded: false,
@@ -45,13 +44,6 @@
     return template.replace(/\{(\w+)\}/g, function (whole, name) {
       return Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : whole;
     });
-  }
-
-  function formatDate(dateStr) {
-    var d = new Date(dateStr + "T00:00:00");
-    if (isNaN(d.getTime())) return dateStr;
-    var month = new Intl.DateTimeFormat(LOCALE_MAP[lang()] || "en-US", { month: "long" }).format(d);
-    return month + " " + String(d.getDate()).padStart(2, "0") + ", " + d.getFullYear();
   }
 
   // ------------------------------------------------------------------ data
@@ -107,19 +99,6 @@
     });
   }
 
-  /** An icon from the same icons.svg that the page itself uses. */
-  function icon(name) {
-    var ns = "http://www.w3.org/2000/svg";
-    var file = document.querySelector("use").getAttribute("href").split("#")[0];
-    var svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("class", "icon");
-    svg.setAttribute("aria-hidden", "true");
-    var use = document.createElementNS(ns, "use");
-    use.setAttribute("href", file + "#" + name);
-    svg.appendChild(use);
-    return svg;
-  }
-
   function typeLabel(doc) {
     return doc.type === "unit" ? t("search.type.unit", "Unit") : t("search.type.article", "Article");
   }
@@ -133,10 +112,10 @@
     title.appendChild(link);
 
     var isUnit = doc.type === "unit";
-    var type = elem("span", "search-result__type" + (isUnit ? " search-result__type--unit" : ""), [icon(isUnit ? "learn" : "article")]);
+    var type = elem("span", "search-result__type" + (isUnit ? " search-result__type--unit" : ""), [window.mskIcon(isUnit ? "learn" : "article")]);
     type.appendChild(document.createTextNode(typeLabel(doc)));
     var meta = elem("div", "search-result__meta", [type]);
-    var detail = doc.date ? formatDate(doc.date) : doc.crumbs;
+    var detail = doc.date ? window.i18n.formatDate(doc.date) : doc.crumbs;
     if (detail) {
       var dot = elem("span", "article-card__dot");
       dot.textContent = "\u00b7";

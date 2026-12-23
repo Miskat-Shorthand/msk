@@ -151,3 +151,16 @@ window.mskShowAccount();
     }
   });
 })();
+
+/** An icon from the same icons.svg that the page itself uses. */
+window.mskIcon = function (name) {
+  var ns = "http://www.w3.org/2000/svg";
+  var file = document.querySelector("use").getAttribute("href").split("#")[0];
+  var svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  var use = document.createElementNS(ns, "use");
+  use.setAttribute("href", file + "#" + name);
+  svg.appendChild(use);
+  return svg;
+};

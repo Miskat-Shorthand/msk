@@ -16,8 +16,12 @@
     if (slot.getAttribute("data-ad-state"))
       return;
     var id = SLOTS[slot.getAttribute("data-ad")];
-    if (!id || !/^\d+$/.test(id))
+    if (!id || !/^\d+$/.test(id)) {
+      var rail = slot.closest(".ad-rail");
+      if (rail)
+        rail.hidden = true;
       return;
+    }
     if (!isVisible(slot))
       return;
     var ins = document.createElement("ins");

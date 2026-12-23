@@ -1,6 +1,8 @@
 (function () {
   var INDEX_URL = "assets/articles-index.json";
   var FALLBACK_ORDER = ["en", "id", "ms"];
+  var TOC_MIN = 3;
+  var MORE_LIMIT = 3;
   var indexPromise = null;
   function fetchIndex() {
     if (!indexPromise) {
@@ -28,17 +30,6 @@
     }
     var any = Object.keys(entry.langs)[0];
     return { lang: any, data: entry.langs[any], isFallback: true };
-  }
-  var LOCALE_MAP = { en: "en-US", id: "id-ID", ms: "ms-MY" };
-  function formatDate(dateStr) {
-    var current = window.i18n ? window.i18n.lang() : "en";
-    var locale = LOCALE_MAP[current] || "en-US";
-    var d = new Date(dateStr + "T00:00:00");
-    if (isNaN(d.getTime()))
-      return dateStr;
-    var month = new Intl.DateTimeFormat(locale, { month: "long" }).format(d);
-    var day = String(d.getDate()).padStart(2, "0");
-    return month + " " + day + ", " + d.getFullYear();
   }
   function t(key, fallback) {
     if (window.i18n) {
@@ -69,6 +60,12 @@
     e.textContent = str;
     return e;
   }
+  function articleRow(entry) {
+    return el("a", { class: "article-row", href: "article.html?slug=" + encodeURIComponent(entry.slug) }, [
+      text("span", "article-row__title", pickLang(entry).data.title),
+      text("span", "article-row__date", window.i18n.formatDate(entry.date))
+    ]);
+  }
   function renderRecentWidget(containerId, limit) {
     var wrap = document.getElementById(containerId);
     if (!wrap)
@@ -79,14 +76,7 @@
         wrap.appendChild(text("p", "article-empty", t("articles.empty", "No articles yet — check back soon.")));
         return;
       }
-      entries.slice(0, limit || 5).forEach(function (entry) {
-        var picked = pickLang(entry);
-        var row = el("a", { class: "article-row", href: "article.html?slug=" + encodeURIComponent(entry.slug) }, [
-          text("span", "article-row__title", picked.data.title),
-          text("span", "article-row__date", formatDate(entry.date))
-        ]);
-        wrap.appendChild(row);
-      });
+      entries.slice(0, limit || 5).forEach(function (entry) { wrap.appendChild(articleRow(entry)); });
     });
   }
   var listState = { page: 1, tag: new URLSearchParams(location.search).get("tag") || null, pageSize: 8 };
@@ -219,7 +209,7 @@
     titleEl.appendChild(titleLink);
     body.appendChild(titleEl);
     var meta = el("div", { class: "article-card__meta" }, [
-      text("span", null, formatDate(entry.date)),
+      text("span", null, window.i18n.formatDate(entry.date)),
       text("span", "article-card__dot", "·"),
       text("span", null, picked.data.readMins + " " + t("articles.min-read", "min read"))
     ]);
@@ -302,38 +292,32 @@
     var needle = id.trim().toLowerCase();
     return rows.filter(function (r) { return (r.id || "").trim().toLowerCase() === needle; })[0] || null;
   }
+  /** Fills the photo and the name above the date once the contributor list has arrived. */
   function renderAuthorByline(entry) {
     var wrap = document.getElementById("articleAuthor");
     if (!wrap)
       return;
-    if (!entry.author) {
-      wrap.hidden = true;
-      wrap.innerHTML = "";
+    wrap.hidden = true;
+    wrap.innerHTML = "";
+    // Keeps the height of the photo, so the text below does not jump when the name arrives.
+    wrap.parentNode.classList.toggle("article-byline--author", !!entry.author);
+    if (!entry.author)
       return;
-    }
     function attempt() {
       if (!window.MSKContributors)
         return false;
       var row = findContributorById(entry.author);
-      if (!row) {
-        wrap.hidden = true;
-        wrap.innerHTML = "";
+      if (!row)
         return true;
-      }
       var photo = row.__photoDataUrl
-        ? el("img", { class: "article-author__photo", src: row.__photoDataUrl, alt: row.fullName || "" }, [])
-        : el("span", { class: "article-author__photo article-author__photo--fallback" }, [
-          text("span", null, authorInitials(row.fullName))
-        ]);
+        ? el("img", { class: "article-author__photo", src: row.__photoDataUrl, alt: "" }, [])
+        : text("span", "article-author__photo article-author__photo--fallback", authorInitials(row.fullName));
+      var name = text("p", "article-author__name", t("articles.author.by", "Written by") + " ");
+      name.appendChild(text("strong", null, row.fullName || ""));
       wrap.innerHTML = "";
+      wrap.appendChild(photo);
+      wrap.appendChild(name);
       wrap.hidden = false;
-      wrap.appendChild(el("div", { class: "article-author__inner" }, [
-        photo,
-        el("div", { class: "article-author__text" }, [
-          text("span", "article-author__label", t("articles.author.by", "Written by")),
-          text("span", "article-author__name", row.fullName || "")
-        ])
-      ]));
       return true;
     }
     if (!attempt()) {
@@ -343,6 +327,59 @@
       });
     }
   }
+  /** Gives every h2 an id and lists them. Short articles get no list. */
+  function renderToc(body) {
+    var layout = document.getElementById("articleLayout");
+    var toc = document.getElementById("articleToc");
+    if (!layout || !toc)
+      return;
+    var list = toc.querySelector("ol");
+    var used = {};
+    list.innerHTML = "";
+    Array.prototype.forEach.call(body.querySelectorAll("h2"), function (heading) {
+      var label = heading.textContent.trim();
+      if (!label)
+        return;
+      var base = "s-" + label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      var id = base;
+      for (var n = 2; used[id]; n++)
+        id = base + "-" + n;
+      used[id] = true;
+      heading.id = id;
+      var link = text("a", null, label);
+      link.href = "#" + id;
+      list.appendChild(el("li", null, [link]));
+    });
+    var show = list.children.length >= TOC_MIN;
+    toc.hidden = !show;
+    layout.classList.toggle("article-layout--toc", show);
+    toc.open = false;
+    openWideToc();
+  }
+  /** Beside the text the list is always open; above the text (phones) it starts closed. */
+  function openWideToc() {
+    var toc = document.getElementById("articleToc");
+    if (toc && !toc.hidden && window.getComputedStyle(toc).position === "sticky")
+      toc.open = true;
+  }
+  function renderMore(entries, slug) {
+    var section = document.getElementById("articleMore");
+    if (!section)
+      return;
+    var list = section.querySelector(".link-panel");
+    var others = entries.filter(function (e) { return e.slug !== slug; }).slice(0, MORE_LIMIT);
+    list.innerHTML = "";
+    others.forEach(function (entry) { list.appendChild(articleRow(entry)); });
+    section.hidden = !others.length;
+  }
+  /** Until this is called, wide screens keep the page hidden so that it does not jump sideways. */
+  function articleReady() {
+    var layout = document.getElementById("articleLayout");
+    if (layout)
+      layout.setAttribute("data-state", "ready");
+  }
+  var articleTurn = 0;
+  var scrolledToHash = false;
   function renderArticlePage() {
     var body = document.getElementById("articleBody");
     if (!body)
@@ -354,8 +391,12 @@
     var tagsEl = document.getElementById("articleTags");
     var authorEl = document.getElementById("articleAuthor");
     var noticeEl = document.getElementById("articleLangNotice");
+    var turn = ++articleTurn;
     fetchIndex().then(function (entries) {
+      if (turn !== articleTurn)
+        return;
       var entry = entries.filter(function (e) { return e.slug === slug; })[0];
+      renderMore(entries, slug);
       if (!entry) {
         if (titleEl)
           titleEl.textContent = t("articles.notfound", "Article not found");
@@ -368,6 +409,8 @@
           authorEl.hidden = true;
           authorEl.innerHTML = "";
         }
+        renderToc(body);
+        articleReady();
         return;
       }
       var picked = pickLang(entry);
@@ -379,7 +422,7 @@
         titleEl.textContent = picked.data.title;
       if (metaEl) {
         metaEl.innerHTML = "";
-        metaEl.appendChild(text("span", null, formatDate(entry.date)));
+        metaEl.appendChild(text("span", null, window.i18n.formatDate(entry.date)));
         metaEl.appendChild(text("span", "article-card__dot", "·"));
         metaEl.appendChild(text("span", null, picked.data.readMins + " " + t("articles.min-read", "min read")));
       }
@@ -396,13 +439,24 @@
         .then(function (res) { if (!res.ok)
         throw new Error("HTTP " + res.status); return res.text(); })
         .then(function (raw) {
+        if (turn !== articleTurn)
+          return;
         var stripped = raw.replace(/^\s*<!--\s*meta[\s\S]*?-->\s*/, "");
         body.innerHTML = stripped;
         rewriteRelativeImages(body, entry.folder);
+        renderToc(body);
+        articleReady();
+        // The headings did not exist yet when the browser looked for the #part of the address.
+        var target = !scrolledToHash && location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+        scrolledToHash = true;
+        if (target)
+          target.scrollIntoView();
       })
         .catch(function (err) {
         console.error("Failed to load article body:", err);
         body.innerHTML = "";
+        renderToc(body);
+        articleReady();
       });
     });
   }
@@ -433,6 +487,7 @@
     renderList();
     renderArticlePage();
     showEditorLink("articleWrite", "editor.html");
+    window.addEventListener("resize", openWideToc);
   });
   document.addEventListener("i18n:ready", function () {
     renderRecentWidget("recentArticles", 5);
