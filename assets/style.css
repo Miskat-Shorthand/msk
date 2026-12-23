@@ -11,6 +11,7 @@
   --text: #1a1d21;
   --text-muted: #5b6270;
   --text-inverse: #ffffff;
+  --logo: #2f2f2f;
   --border: #e2e4e9;
   --border-strong: #1a1d21;
   --border-hover: #5b6270;
@@ -199,7 +200,7 @@
   --size-icon-md: 16px;
   --size-icon-btn: 18px;
   --size-icon-lg: 20px;
-  --size-logo: 32px;
+  --size-logo: 42px;
   --size-badge-sm: 34px;
   --size-badge-md: 38px;
   --size-badge-lg: 44px;
@@ -238,6 +239,7 @@
     --text: #e7e9ee;
     --text-muted: #9aa1ac;
     --text-inverse: #0d1117;
+    --logo: #ffffff;
     --border: #2a2e36;
     --border-strong: #e7e9ee;
     --border-hover: #9aa1ac;
@@ -282,6 +284,7 @@ html[data-theme="light"] {
   --text: #1a1d21;
   --text-muted: #5b6270;
   --text-inverse: #ffffff;
+  --logo: #2f2f2f;
   --border: #e2e4e9;
   --border-strong: #1a1d21;
   --border-hover: #5b6270;
@@ -325,6 +328,7 @@ html[data-theme="dark"] {
   --text: #e7e9ee;
   --text-muted: #9aa1ac;
   --text-inverse: #0d1117;
+  --logo: #ffffff;
   --border: #2a2e36;
   --border-strong: #e7e9ee;
   --border-hover: #9aa1ac;
@@ -551,37 +555,16 @@ code {
 
 .brand {
   display: flex;
-  align-items: center;
-  gap: var(--space-10);
-  min-width: 0;
-  color: var(--text);
+  border-radius: var(--r-sm);
 }
 
-.brand:hover {
-  text-decoration: none;
-}
-
-.brand__logo {
+/* The logo is one colour: near-black on light, white on dark. */
+.logo {
   display: block;
   flex-shrink: 0;
-  width: var(--size-logo);
   height: var(--size-logo);
-}
-
-.brand__name {
-  display: block;
-  font-family: var(--font-serif);
-  font-size: var(--fs-2xl);
-  font-weight: var(--fw-bold);
-  line-height: var(--lh-tight);
-  white-space: nowrap;
-}
-
-.brand__sub {
-  display: block;
-  font-size: var(--fs-xs);
-  line-height: var(--lh-snug);
-  color: var(--text-muted);
+  aspect-ratio: 341 / 403;
+  color: var(--logo);
 }
 
 .topbar-spacer {
@@ -809,7 +792,7 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
     justify-content: space-between;
     gap: var(--space-8);
     margin: 0 calc(-1 * var(--space-10)) var(--space-16);
-    padding: var(--space-14) var(--space-10) var(--space-14) var(--space-20);
+    padding: var(--space-8) var(--space-10) var(--space-8) var(--space-20);
     border-bottom: var(--bw-thin) solid var(--border);
     background: var(--sidebar-bg);
   }
@@ -828,8 +811,7 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
 }
 
 @media (max-width: 560px) {
-  /* The logo and the icons say enough here; the words stay for screen readers. */
-  .topbar .brand__name,
+  /* The icon says enough here; the word stays for screen readers. */
   .account__label {
     position: absolute;
     width: 1px;
@@ -839,8 +821,13 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
   }
 
   .account {
+    flex-shrink: 0;
     width: var(--size-control);
     padding: 0;
+  }
+
+  .lang-btn {
+    padding: 0 var(--space-8);
   }
 }
 

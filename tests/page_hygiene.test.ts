@@ -73,6 +73,8 @@ describe("every page", () => {
         const unknown = pages.flatMap(({ file, html }) =>
             attributesOf(html).filter(a => a.tag === "use" && !icons.has(a.value.split("#")[1] ?? "")).map(a => `${file}: ${a.value}`));
         assert.deepEqual(unknown, []);
+        const files = new Set(pages.flatMap(({ html }) => attributesOf(html).filter(a => a.tag === "use").map(a => a.value.split("#")[0])));
+        assert.equal(files.size, 1, `different versions of icons.svg: ${[...files].join(", ")}`);
     });
 });
 

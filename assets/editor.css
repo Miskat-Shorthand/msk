@@ -423,8 +423,8 @@
   text-align: center;
 }
 
-.ed-login__logo {
-  display: block;
+.ed-login .logo {
+  height: 88px;
   margin: 0 auto var(--space-16);
 }
 
