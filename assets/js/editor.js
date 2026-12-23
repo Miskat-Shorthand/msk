@@ -88,7 +88,7 @@
     // Only the main action submits, so Enter in the text field never means "cancel".
     $("edAskActions").replaceChildren(...actions.map(action => el("button", {
       type: action.kind ? "submit" : "button", value: action.value,
-      class: "ed-btn" + (action.kind ? " ed-btn--" + action.kind : ""),
+      class: "btn" + (action.kind ? " btn--" + action.kind : ""),
       onclick: action.kind ? null : () => dialog.close(action.value)
     }, action.label)));
     dialog.returnValue = "";
@@ -129,10 +129,15 @@
     const errorBox = $("edLoginError");
     const setError = err => {
       errorBox.hidden = !err;
-      errorBox.textContent = err ? errorText(err) : "";
+      $("edLoginErrorText").textContent = err ? errorText(err) : "";
     };
-    $("edLoginLead").textContent = lead;
+    const setBusy = busy => {
+      dialog.classList.toggle("is-busy", busy);
+      $("edLoginLead").textContent = busy ? t("editor.login.checking") : lead;
+    };
+    setBusy(false);
     setError(error);
+    $("edMessage").textContent = "";
     if (!dialog.open) dialog.showModal();
     loginPromise = new Promise(resolve => {
       const start = () => loadGoogle().then(() => {
@@ -140,23 +145,27 @@
           client_id: config.googleClientId,
           callback: async response => {
             setError(null);
-            $("edLoginLead").textContent = t("editor.login.checking");
+            setBusy(true);
             try {
               api.setSession(await api.call("login", { idToken: response.credential }));
               loginPromise = null;
               dialog.close();
+              $("edMessage").textContent = t("editor.loading");
               resolve();
             } catch (err) {
-              $("edLoginLead").textContent = t("editor.login.lead");
+              setBusy(false);
               setError(err);
             }
           }
         });
         $("edGoogle").replaceChildren();
-        window.google.accounts.id.renderButton($("edGoogle"), { theme: "outline", size: "large", text: "signin_with", locale: window.i18n.lang() });
+        window.google.accounts.id.renderButton($("edGoogle"), {
+          theme: "outline", size: "large", text: "signin_with", shape: "rectangular", logo_alignment: "center",
+          width: Math.min(400, $("edGoogle").clientWidth), locale: window.i18n.lang()
+        });
       }).catch(err => {
         setError(err);
-        $("edGoogle").replaceChildren(el("button", { type: "button", class: "ed-btn", onclick: () => { setError(null); start(); } }, t("editor.retry")));
+        $("edGoogle").replaceChildren(el("button", { type: "button", class: "btn", onclick: () => { setError(null); start(); } }, t("editor.retry")));
       });
       start();
     });
@@ -191,7 +200,7 @@
       el("a", { class: "ed-item__link", href: "#" + id },
         el("span", { class: "ed-item__title" }, title || t("editor.untitled")),
         el("span", { class: "ed-item__meta" }, notes.filter(Boolean).join(" · "))),
-      onDelete && el("button", { type: "button", class: "ed-iconbtn", title: t("editor.discard.draft"), "aria-label": t("editor.discard.draft") + ": " + (title || t("editor.untitled")), onclick: onDelete }, icon(ICONS.trash)));
+      onDelete && el("button", { type: "button", class: "icon-btn", title: t("editor.discard.draft"), "aria-label": t("editor.discard.draft") + ": " + (title || t("editor.untitled")), onclick: onDelete }, icon(ICONS.trash)));
   }
 
   function listSection(title, rows, emptyText) {
@@ -454,9 +463,9 @@
       const alt = el("input", { type: "text", class: "ed-input", maxlength: 300, placeholder: t("editor.image.alt"), "aria-label": t("editor.image.alt") });
       alt.value = node.attrs.alt;
       const tools = el("div", { class: "ed-image__tools", contenteditable: "false" }, alt,
-        LOCAL_IMAGE_RE.test(node.attrs.src) && el("button", { type: "button", class: "ed-btn", onclick: () => setCover(node.attrs.src) }, t("editor.image.cover")) || null,
+        LOCAL_IMAGE_RE.test(node.attrs.src) && el("button", { type: "button", class: "btn", onclick: () => setCover(node.attrs.src) }, t("editor.image.cover")) || null,
         el("button", {
-          type: "button", class: "ed-btn", onclick: () => {
+          type: "button", class: "btn", onclick: () => {
             const pos = getPos();
             editor.view.dispatch(editor.state.tr.delete(pos, pos + node.nodeSize));
             editor.commands.focus();

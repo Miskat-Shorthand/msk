@@ -686,6 +686,11 @@
     });
   }
   document.addEventListener("DOMContentLoaded", function () {
+    // search.html links here with ?q= so the word does not have to be typed again.
+    var query = new URLSearchParams(location.search).get("q");
+    var simpleInput = document.getElementById("dictSearchSimple");
+    if (query && simpleInput)
+      simpleInput.value = query;
     var searchIds = ["dictSearchSimple", "dictSearchWord", "dictSearchBrief", "dictSearchKeyboard", "dictSearchTopic", "dictSearchNotes"];
     searchIds.forEach(function (id) {
       var elx = document.getElementById(id);

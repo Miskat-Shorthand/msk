@@ -107,6 +107,19 @@
     });
   }
 
+  /** An icon from the same icons.svg that the page itself uses. */
+  function icon(name) {
+    var ns = "http://www.w3.org/2000/svg";
+    var file = document.querySelector("use").getAttribute("href").split("#")[0];
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "icon");
+    svg.setAttribute("aria-hidden", "true");
+    var use = document.createElementNS(ns, "use");
+    use.setAttribute("href", file + "#" + name);
+    svg.appendChild(use);
+    return svg;
+  }
+
   function typeLabel(doc) {
     return doc.type === "unit" ? t("search.type.unit", "Unit") : t("search.type.article", "Article");
   }
@@ -119,26 +132,21 @@
     appendHighlighted(link, doc.title, terms);
     title.appendChild(link);
 
-    var meta = elem("div", "article-card__meta");
-    var type = elem("span", "search-result__type");
-    type.textContent = typeLabel(doc);
-    meta.appendChild(type);
-    if (doc.date) {
+    var isUnit = doc.type === "unit";
+    var type = elem("span", "search-result__type" + (isUnit ? " search-result__type--unit" : ""), [icon(isUnit ? "learn" : "article")]);
+    type.appendChild(document.createTextNode(typeLabel(doc)));
+    var meta = elem("div", "search-result__meta", [type]);
+    var detail = doc.date ? formatDate(doc.date) : doc.crumbs;
+    if (detail) {
       var dot = elem("span", "article-card__dot");
       dot.textContent = "\u00b7";
-      var date = document.createElement("span");
-      date.textContent = formatDate(doc.date);
+      var detailText = document.createElement("span");
+      detailText.textContent = detail;
       meta.appendChild(dot);
-      meta.appendChild(date);
+      meta.appendChild(detailText);
     }
 
-    var body = elem("div", "article-card__body", [title, meta]);
-
-    if (doc.crumbs) {
-      var crumbs = elem("div", "search-result__crumbs");
-      crumbs.textContent = doc.crumbs;
-      body.appendChild(crumbs);
-    }
+    var body = elem("div", "article-card__body", [meta, title]);
 
     var snippet = core.makeSnippet(doc, terms);
     if (snippet) {
@@ -146,10 +154,12 @@
       appendHighlighted(p, snippet, terms);
       body.appendChild(p);
     }
-    return elem("div", "article-card search-result", [body]);
+    return elem("div", "article-card", [body]);
   }
 
-  function setStatus(message) {
+  /** state: loading | hint | none | error | results (search.css shows a box with links for hint, none and error). */
+  function setStatus(state, message) {
+    nodes.state.setAttribute("data-state", state);
     nodes.status.textContent = message;
   }
 
@@ -159,20 +169,22 @@
 
   function render() {
     var query = nodes.input.value;
+    var trimmed = query.trim();
     clearResults();
+    nodes.dictLink.href = trimmed ? "dict.html?q=" + encodeURIComponent(trimmed) : "dict.html";
 
     if (!state.loaded) {
-      setStatus(t("search.loading", "Loading\u2026"));
+      setStatus("loading", t("search.loading", "Loading\u2026"));
       return;
     }
     if (state.failed) {
-      setStatus(t("search.error", "Couldn't load the search index. Please try again later."));
+      setStatus("error", t("search.error", "Couldn't load the search index. Please try again later."));
       return;
     }
 
     // Not searchable = empty box, or only 1-character terms.
     if (!core.parseQuery(query).searchable) {
-      setStatus(t("search.hint", "Type at least 2 characters to search."));
+      setStatus("hint", t("search.hint", "Type at least 2 characters to search."));
       return;
     }
 
@@ -180,7 +192,7 @@
     var found = core.search(state.prepared, query);
     var total = found.results.length;
     if (!total) {
-      setStatus(fill(t("search.none", "No results for \u201c{query}\u201d."), { query: query.trim() }));
+      setStatus("none", fill(t("search.none", "No results for \u201c{query}\u201d."), { query: trimmed }));
       return;
     }
 
@@ -193,7 +205,7 @@
     if (total > shown.length) {
       message += " \u00b7 " + fill(t("search.capped", "Showing the first {count}."), { count: shown.length });
     }
-    setStatus(message);
+    setStatus("results", message);
   }
 
   // ------------------------------------------------------------------- URL
@@ -228,9 +240,11 @@
   document.addEventListener("DOMContentLoaded", function () {
     nodes.input = document.getElementById("searchInput");
     nodes.form = document.getElementById("searchForm");
+    nodes.state = document.getElementById("searchState");
     nodes.status = document.getElementById("searchStatus");
+    nodes.dictLink = document.getElementById("searchDictLink");
     nodes.results = document.getElementById("searchResults");
-    if (!core || !nodes.input || !nodes.form || !nodes.status || !nodes.results) {
+    if (!core || !nodes.input || !nodes.form || !nodes.state || !nodes.status || !nodes.dictLink || !nodes.results) {
       console.error("Search: required elements or search-core.js are missing.");
       return;
     }
