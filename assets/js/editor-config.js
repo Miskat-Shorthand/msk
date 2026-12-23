@@ -4,5 +4,5 @@ window.MSK_EDITOR_CONFIG = {
   // Web app URL of apps-script/Code.gs, ends in /exec
   apiUrl: "",
   // OAuth client ID, ends in .apps.googleusercontent.com
-  googleClientId: ""
+  googleClientId: "560490587264-67t6n50pd214ciala4qbn173r6k253qc.apps.googleusercontent.com"
 };
