@@ -46,7 +46,16 @@
       applyDict();
     });
   }
+  var LOCALES = { en: "en-US", id: "id-ID", ms: "ms-MY" };
+  /** "2026-09-02" as "2 September 2026" (id, ms) or "September 2, 2026" (en). */
+  function formatDate(dateStr) {
+    var d = new Date(dateStr + "T00:00:00");
+    if (isNaN(d.getTime()))
+      return dateStr;
+    return new Intl.DateTimeFormat(LOCALES[current], { day: "numeric", month: "long", year: "numeric" }).format(d);
+  }
   window.i18n = {
+    formatDate: formatDate,
     t: function (key) { return dict[key] != null ? dict[key] : key; },
     lang: function () { return current; },
     setLang: setLang

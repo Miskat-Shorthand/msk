@@ -146,10 +146,19 @@
       return eCard;
     }
 
-    var hasThumb = !!node.thumbnail;
-    var card = el("a", { class: "article-card" + (hasThumb ? " article-card--has-thumb" : ""), href: href }, []);
-    if (hasThumb)
-      card.appendChild(el("img", { class: "article-card__thumb", src: node.thumbnail, alt: "", loading: "lazy" }, []));
+    if (!node.thumbnail) {
+      var uBody = el("div", { class: "unit-card__body" }, [text("h3", "unit-card__title", picked.data.title)]);
+      if (picked.data.summary)
+        uBody.appendChild(text("p", "unit-card__excerpt", picked.data.summary));
+      return el("a", { class: "unit-card", href: href }, [
+        node.order ? text("span", "tint-icon tint-icon--green unit-card__number", String(node.order)) : null,
+        uBody,
+        window.mskIcon("back")
+      ]);
+    }
+
+    var card = el("a", { class: "article-card article-card--has-thumb", href: href }, []);
+    card.appendChild(el("img", { class: "article-card__thumb", src: node.thumbnail, alt: "", loading: "lazy" }, []));
     var cBody = el("div", { class: "article-card__body" }, []);
     cBody.appendChild(text("h3", "article-card__title", picked.data.title));
     if (picked.data.summary)
@@ -186,6 +195,13 @@
     container.querySelectorAll("img").forEach(function (img) { img.setAttribute("draggable", "false"); });
   }
 
+  /** A message with a way back to the overview. */
+  function messageBox(message) {
+    var back = text("a", "btn btn--sm", t("unit.back", "\u2190 Back to Learn & Practice"));
+    back.href = "l&p.html";
+    return el("div", { class: "article-empty" }, [text("p", null, message), back]);
+  }
+
   function showList() {
     var listEl = document.getElementById("unitList");
     var bodyEl = document.getElementById("unitBody");
@@ -220,12 +236,12 @@
 
       if (!found.node) {
         showList();
-        if (titleEl) titleEl.textContent = t("unit.notfound", "Unit not found");
+        if (titleEl) titleEl.textContent = t("unit.title", "Learn & Practice");
         if (leadEl) leadEl.textContent = "";
         if (listEl) {
           listEl.className = "article-list";
           listEl.innerHTML = "";
-          listEl.appendChild(text("p", "article-empty", t("unit.notfound", "Unit not found")));
+          listEl.appendChild(messageBox(t("unit.notfound", "Unit not found")));
         }
         return;
       }
@@ -262,7 +278,7 @@
         .then(function (result) {
           if (!result || !result.ok) {
             bodyEl.innerHTML = "";
-            bodyEl.appendChild(text("p", "article-empty", t("unit.loaderror", "Failed to load this unit. Please try again in a moment.")));
+            bodyEl.appendChild(messageBox(t("unit.loaderror", "Failed to load this unit. Please try again in a moment.")));
             if (noticeEl) noticeEl.hidden = true;
             return;
           }
@@ -273,7 +289,7 @@
         .catch(function (err) {
           console.error("Failed to load unit body:", err);
           bodyEl.innerHTML = "";
-          bodyEl.appendChild(text("p", "article-empty", t("unit.loaderror", "Failed to load this unit. Please try again in a moment.")));
+          bodyEl.appendChild(messageBox(t("unit.loaderror", "Failed to load this unit. Please try again in a moment.")));
           if (noticeEl) noticeEl.hidden = true;
         });
     });

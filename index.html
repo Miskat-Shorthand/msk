@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Homepage - Miskat Shorthand</title>
 <meta name="description" content="A stenography system for Indonesian & Malay — guide, stroke chart, and dictionary.">
-<link rel="stylesheet" href="assets/style.css?v=2.2.0">
+<link rel="stylesheet" href="assets/style.css?v=2.4.0">
 <link rel="icon" type="image/png" href="assets/icon.png?v=1">
 <link rel="apple-touch-icon" href="assets/icon.png?v=1">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2825498315021318"
@@ -136,113 +136,114 @@
     <section>
       <h2 class="page-title section-header__title" data-i18n="index.dir.heading">Dictionary topic directory</h2>
       <p class="page-lead section-header__lead" data-i18n="index.dir.lead">Browse words by topic.</p>
+      <!-- Topic colours: change --topic-color to another var(--accent-2 ... --accent-24) or to a code such as #e0447c. Without it a tile is blue. -->
       <div class="topic-grid">
-        <a href="dict.html?topic=High%20Frequency" class="topic-tile">
+        <a href="dict.html?topic=High%20Frequency" class="topic-tile" style="--topic-color: var(--accent)">
           <span class="tint-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 6h6v6"/></svg></span>
           <div class="topic-tile__text">
             <h3 data-i18n="index.dir.freq.title">High Frequency</h3>
             <p data-i18n="index.dir.freq.desc">The most commonly used words.</p>
           </div>
         </a>
-        <a href="dict.html?topic=Correspondence" class="topic-tile">
+        <a href="dict.html?topic=Correspondence" class="topic-tile" style="--topic-color: var(--accent-2)">
           <span class="tint-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M4 6.5l8 6 8-6"/></svg></span>
           <div class="topic-tile__text">
             <h3 data-i18n="index.dir.correspondence.title">Correspondence</h3>
             <p data-i18n="index.dir.correspondence.desc">Terms and brief forms for formal letters.</p>
           </div>
         </a>
-        <a href="dict.html?topic=Formal" class="topic-tile">
+        <a href="dict.html?topic=Formal" class="topic-tile" style="--topic-color: var(--accent-10)">
           <span class="tint-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg></span>
           <div class="topic-tile__text">
             <h3 data-i18n="index.dir.formal.title">Formal</h3>
             <p data-i18n="index.dir.formal.desc">Formal or standard vocabulary.</p>
           </div>
         </a>
-        <a href="dict.html?topic=Numbers" class="topic-tile">
+        <a href="dict.html?topic=Numbers" class="topic-tile" style="--topic-color: var(--accent-22)">
           <span class="tint-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14M9 4L7 20M17 4l-2 16"/></svg></span>
           <div class="topic-tile__text">
             <h3 data-i18n="index.dir.numbers.title">Numbers</h3>
             <p data-i18n="index.dir.numbers.desc">Counting and quantities.</p>
           </div>
         </a>
-        <a href="dict.html?topic=Time%20%26%20Dates" class="topic-tile">
+        <a href="dict.html?topic=Time%20%26%20Dates" class="topic-tile" style="--topic-color: var(--accent-14)">
           <span class="tint-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
           <div class="topic-tile__text">
             <h3 data-i18n="index.dir.time.title">Time &amp; Dates</h3>
             <p data-i18n="index.dir.time.desc">Days, months, and clock terms.</p>
           </div>
         </a>
-        <a href="dict.html?topic=Family" class="topic-tile">
+        <a href="dict.html?topic=Family" class="topic-tile" style="--topic-color: var(--accent-5)">
           <span class="tint-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></span>
           <div class="topic-tile__text">
             <h3 data-i18n="index.dir.family.title">Family</h3>
             <p data-i18n="index.dir.family.desc">Relatives and kinship terms.</p>
           </div>
         </a>
-        <a href="dict.html?topic=Food%20%26%20Drink" class="topic-tile">
+        <a href="dict.html?topic=Food%20%26%20Drink" class="topic-tile" style="--topic-color: var(--accent-4)">
           <span class="tint-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 010 8h-1"/><path d="M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z"/><path d="M6 1.5v3M10 1.5v3M14 1.5v3"/></svg></span>
           <div class="topic-tile__text">
             <h3 data-i18n="index.dir.food.title">Food &amp; Drink</h3>
             <p data-i18n="index.dir.food.desc">Meals, dishes, and beverages.</p>
           </div>
         </a>
-        <a href="dict.html?topic=Travel" class="topic-tile">
+        <a href="dict.html?topic=Travel" class="topic-tile" style="--topic-color: var(--accent-7)">
           <span class="tint-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
           <div class="topic-tile__text">
             <h3 data-i18n="index.dir.travel.title">Travel</h3>
             <p data-i18n="index.dir.travel.desc">Places, transport, and directions.</p>
           </div>
         </a>
-        <a href="dict.html?topic=Technology" class="topic-tile">
+        <a href="dict.html?topic=Technology" class="topic-tile" style="--topic-color: var(--accent-3)">
           <span class="tint-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
           <div class="topic-tile__text">
             <h3 data-i18n="index.dir.tech.title">Technology</h3>
             <p data-i18n="index.dir.tech.desc">Computing and internet terms.</p>
           </div>
         </a>
-        <a href="dict.html?topic=Business" class="topic-tile">
+        <a href="dict.html?topic=Business" class="topic-tile" style="--topic-color: var(--accent-13)">
           <span class="tint-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg></span>
           <div class="topic-tile__text">
             <h3 data-i18n="index.dir.business.title">Business</h3>
             <p data-i18n="index.dir.business.desc">Office and workplace vocabulary.</p>
           </div>
         </a>
-        <a href="dict.html?topic=Medical" class="topic-tile">
+        <a href="dict.html?topic=Medical" class="topic-tile" style="--topic-color: var(--accent-19)">
           <span class="tint-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
           <div class="topic-tile__text">
             <h3 data-i18n="index.dir.medical.title">Medical</h3>
             <p data-i18n="index.dir.medical.desc">Health and clinical terms.</p>
           </div>
         </a>
-        <a href="dict.html?topic=Legal" class="topic-tile">
+        <a href="dict.html?topic=Legal" class="topic-tile" style="--topic-color: var(--accent-18)">
           <span class="tint-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 3h10"/><path d="M5 9l-3 6a3 3 0 006 0l-3-6z"/><path d="M19 9l-3 6a3 3 0 006 0l-3-6z"/></svg></span>
           <div class="topic-tile__text">
             <h3 data-i18n="index.dir.legal.title">Legal</h3>
             <p data-i18n="index.dir.legal.desc">Law and government terms.</p>
           </div>
         </a>
-        <a href="dict.html?topic=Weather" class="topic-tile">
+        <a href="dict.html?topic=Weather" class="topic-tile" style="--topic-color: var(--accent-23)">
           <span class="tint-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 109 20h9a5 5 0 000-10z"/></svg></span>
           <div class="topic-tile__text">
             <h3 data-i18n="index.dir.weather.title">Weather</h3>
             <p data-i18n="index.dir.weather.desc">Climate and seasonal terms.</p>
           </div>
         </a>
-        <a href="dict.html?topic=Greetings" class="topic-tile">
+        <a href="dict.html?topic=Greetings" class="topic-tile" style="--topic-color: var(--accent-17)">
           <span class="tint-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg></span>
           <div class="topic-tile__text">
             <h3 data-i18n="index.dir.greetings.title">Greetings</h3>
             <p data-i18n="index.dir.greetings.desc">Everyday polite expressions.</p>
           </div>
         </a>
-        <a href="dict.html?topic=Emotions" class="topic-tile">
+        <a href="dict.html?topic=Emotions" class="topic-tile" style="--topic-color: var(--accent-11)">
           <span class="tint-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-9.5-9A5.5 5.5 0 0112 5a5.5 5.5 0 019.5 7c-2.5 4.6-9.5 9-9.5 9z"/></svg></span>
           <div class="topic-tile__text">
             <h3 data-i18n="index.dir.emotions.title">Emotions</h3>
             <p data-i18n="index.dir.emotions.desc">Feelings and reactions.</p>
           </div>
         </a>
-        <a href="dict.html?topic=Question%20Words" class="topic-tile">
+        <a href="dict.html?topic=Question%20Words" class="topic-tile" style="--topic-color: var(--accent-8)">
           <span class="tint-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 115.8 1c0 2-3 2-3 4"/><path d="M12 17h.01"/></svg></span>
           <div class="topic-tile__text">
             <h3 data-i18n="index.dir.questions.title">Question Words</h3>
@@ -261,7 +262,7 @@
     <section>
       <h2 class="page-title section-header__title" data-i18n="index.recent.heading">Recent articles</h2>
       <p class="page-lead section-header__lead" data-i18n="index.recent.lead">Notes and updates from the project.</p>
-      <div class="recent-articles">
+      <div class="recent-articles link-panel">
         <div class="recent-articles__art" aria-hidden="true"><img src="assets/img/recent-articles.svg" alt=""></div>
         <div class="recent-articles__main">
           <div class="recent-articles__list" id="recentArticles"></div>
@@ -282,10 +283,10 @@
 
 <footer class="site-footer-ls" data-i18n="footer.ls">Free for personal, educational, and non-commercial use. For commercial purposes, a licensing agreement is required — contact us.</footer>
 
-<script src="assets/js/site.js?v=2.1.0"></script>
-<script src="assets/js/i18n.js?v=2.0.0"></script>
+<script src="assets/js/site.js?v=2.2.0"></script>
+<script src="assets/js/i18n.js?v=2.1.0"></script>
 <script src="assets/js/contributors.js?v=2.0.0"></script>
-<script src="assets/js/articles.js?v=2.3.0"></script>
-<script src="assets/js/ads.js?v=2.0.0"></script>
+<script src="assets/js/articles.js?v=2.4.0"></script>
+<script src="assets/js/ads.js?v=2.1.0"></script>
 </body>
 </html>
