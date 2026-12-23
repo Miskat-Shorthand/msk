@@ -191,7 +191,7 @@
   --size-icon-md: 16px;
   --size-icon-btn: 18px;
   --size-icon-lg: 20px;
-  --size-logo: 42px;
+  --size-logo: var(--size-control);
   --size-badge-sm: 34px;
   --size-badge-md: 38px;
   --size-badge-lg: 44px;
@@ -1248,8 +1248,7 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
   transition: border-color var(--duration-fast) var(--ease);
 }
 
-.feature-card:hover,
-.topic-tile:hover {
+.feature-card:hover {
   border-color: var(--accent);
   text-decoration: none;
 }
@@ -1300,7 +1299,13 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
   transition: border-color var(--duration-fast) var(--ease);
 }
 
+.topic-tile:hover {
+  border-color: var(--topic-color, var(--accent));
+  text-decoration: none;
+}
+
 .topic-tile .tint-icon {
+  --tint: var(--topic-color, var(--accent));
   width: var(--size-badge-sm);
   height: var(--size-badge-sm);
 }
