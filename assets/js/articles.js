@@ -416,17 +416,9 @@
       }
     }
   }
-  function hasEditorSession() {
-    try {
-      var session = JSON.parse(localStorage.getItem("miskat-editor-session"));
-      return !!session && session.expires > Date.now();
-    } catch (e) {
-      return false;
-    }
-  }
   function showEditorLink(id, href) {
     var link = document.getElementById(id);
-    if (!link || !hasEditorSession())
+    if (!link || !window.mskEditorSession())
       return;
     link.href = href;
     link.parentNode.hidden = false;

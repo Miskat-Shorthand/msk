@@ -6,6 +6,10 @@
   padding-top: var(--space-16);
 }
 
+.editor > section {
+  margin-top: 0;
+}
+
 .ed-icon {
   width: var(--size-icon-lg);
   height: var(--size-icon-lg);
@@ -17,36 +21,6 @@
   display: block;
 }
 
-.ed-btn {
-  min-height: 40px;
-  padding: var(--space-6) var(--space-14);
-  border: var(--bw-thin) solid var(--border);
-  border-radius: var(--r-sm);
-  background: var(--card-bg);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--fs-md);
-  font-weight: var(--fw-semibold);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.ed-btn:hover {
-  border-color: var(--border-hover);
-}
-
-.ed-btn--primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
-}
-
-.ed-btn--danger {
-  border-color: var(--danger);
-  color: var(--danger);
-}
-
-.ed-btn:disabled,
 .ed-tool:disabled {
   opacity: var(--opacity-disabled);
   cursor: default;
@@ -62,20 +36,13 @@
   cursor: pointer;
 }
 
-.ed-iconbtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+.editor .icon-btn {
   width: 44px;
   height: 44px;
-  border: none;
-  background: none;
   color: var(--text-muted);
-  cursor: pointer;
 }
 
-.ed-iconbtn:hover {
+.editor .icon-btn:hover {
   color: var(--text);
 }
 
@@ -94,13 +61,20 @@
 .ed-dialog input {
   width: 100%;
   border: var(--bw-thin) solid var(--border);
-  border-radius: var(--r-sm);
-  padding: var(--space-8) var(--space-10);
+  border-radius: var(--r-md);
+  padding: var(--space-8) var(--space-14);
   background: var(--bg);
   color: var(--text);
   font: inherit;
   /* Below 16px, iOS zooms the page when a field gets the focus. */
   font-size: max(16px, var(--fs-lg));
+}
+
+.editor :is(input, textarea):focus,
+.ed-dialog input:focus {
+  border-color: var(--focus-ring);
+  outline: var(--bw-thin) solid var(--focus-ring);
+  outline-offset: 0;
 }
 
 .editor :is(input, textarea):disabled {
@@ -196,7 +170,7 @@
   border-bottom: var(--bw-thin) solid var(--border);
 }
 
-.ed-bar .ed-iconbtn {
+.ed-bar .icon-btn {
   margin-left: calc(-1 * var(--space-12));
 }
 
@@ -442,13 +416,58 @@
   margin: 0 0 var(--space-8);
 }
 
-.ed-google {
-  min-height: 44px;
-  margin: var(--space-16) 0;
+/* Sign-in: logo, one sentence, one button, all on one centre line. */
+.ed-login {
+  width: min(380px, calc(100vw - 32px));
+  padding: var(--space-32) var(--space-24) var(--space-20);
+  text-align: center;
 }
 
-.ed-error {
+.ed-login__logo {
+  display: block;
+  margin: 0 auto var(--space-16);
+}
+
+.ed-login h2 {
+  margin-bottom: var(--space-6);
+  font-size: var(--fs-6xl);
+  outline: none;
+}
+
+.ed-dialog .ed-login__lead {
+  margin: 0;
+  color: var(--text-muted);
+  text-wrap: balance;
+}
+
+.ed-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: var(--space-24) 0 var(--space-12);
+  /* Google's button is a light frame; matching it keeps its corners see-through on dark. */
+  color-scheme: light;
+  transition: opacity var(--duration-fast) var(--ease);
+}
+
+.ed-login.is-busy .ed-google {
+  opacity: var(--opacity-disabled);
+  pointer-events: none;
+}
+
+.ed-dialog .ed-error {
+  display: flex;
+  gap: var(--space-10);
+  margin: 0 0 var(--space-12);
+  padding: var(--space-10) var(--space-14);
+  border: var(--bw-thin) solid color-mix(in srgb, var(--danger) 30%, var(--border));
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--danger) 8%, var(--card-bg));
   color: var(--danger);
+  font-size: var(--fs-md);
+  line-height: var(--lh-normal);
+  text-align: left;
 }
 
 /* Wide screens: details next to the text --------------------------------- */
@@ -496,7 +515,7 @@
     padding: 0 var(--space-12);
   }
 
-  .ed-bar .ed-iconbtn {
+  .ed-bar .icon-btn {
     margin-left: calc(-1 * var(--space-8));
   }
 

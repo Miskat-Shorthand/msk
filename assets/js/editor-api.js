@@ -1,20 +1,14 @@
 /** Session, backend calls and on-device storage for editor.html. */
 window.MskEditorApi = (function () {
-  const SESSION_KEY = "miskat-editor-session"; // articles.js reads it to show the Edit links
+  const SESSION_KEY = "miskat-editor-session"; // site.js reads it on every page
   const REQUEST_TIMEOUT_MS = 180000;
 
-  function getSession() {
-    try {
-      const session = JSON.parse(localStorage.getItem(SESSION_KEY));
-      return session && session.token && session.expires > Date.now() ? session : null;
-    } catch (e) {
-      return null;
-    }
-  }
+  const getSession = window.mskEditorSession;
 
   function setSession(session) {
     if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
     else localStorage.removeItem(SESSION_KEY);
+    window.mskShowAccount();
   }
 
   function apiError(code, detail) {

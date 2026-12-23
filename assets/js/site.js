@@ -54,6 +54,26 @@ window.mskFetchData = function () {
 
   return window._mskP;
 };
+/** The editor sign-in kept by editor.html, or null when signed out or expired. */
+window.mskEditorSession = function () {
+  try {
+    var session = JSON.parse(localStorage.getItem("miskat-editor-session"));
+    return session && session.token && session.expires > Date.now() ? session : null;
+  } catch (e) {
+    return null;
+  }
+};
+/** Shows either the sign-in button or the signed-in editor in the header. */
+window.mskShowAccount = function () {
+  var session = window.mskEditorSession();
+  document.querySelectorAll("[data-account]").forEach(function (link) {
+    link.hidden = link.getAttribute("data-account") !== (session ? "in" : "out");
+  });
+  document.querySelectorAll(".account__initial").forEach(function (initial) {
+    initial.textContent = session ? String(session.email || "").charAt(0) : "";
+  });
+};
+window.mskShowAccount();
 (function () {
   var STORAGE_KEY = "miskat-theme";
   function applyStoredTheme() {
@@ -78,6 +98,7 @@ window.mskFetchData = function () {
     var navToggle = document.getElementById("navToggle");
     var sidebar = document.getElementById("sidebar");
     var backdrop = document.getElementById("sidebarBackdrop");
+    var navClose = document.getElementById("navClose");
     function openSidebar() {
       if (sidebar)
         sidebar.classList.add("open");
@@ -85,8 +106,12 @@ window.mskFetchData = function () {
         backdrop.classList.add("open");
       if (navToggle)
         navToggle.setAttribute("aria-expanded", "true");
+      if (navClose)
+        navClose.focus();
     }
     function closeSidebar() {
+      if (navToggle && sidebar && sidebar.contains(document.activeElement))
+        navToggle.focus();
       if (sidebar)
         sidebar.classList.remove("open");
       if (backdrop)
@@ -105,16 +130,24 @@ window.mskFetchData = function () {
     }
     if (backdrop)
       backdrop.addEventListener("click", closeSidebar);
+    if (navClose)
+      navClose.addEventListener("click", closeSidebar);
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && sidebar && sidebar.classList.contains("open"))
+        closeSidebar();
+    });
     if (sidebar) {
       sidebar.querySelectorAll("a").forEach(function (a) {
         a.addEventListener("click", closeSidebar);
       });
     }
-    var here = location.pathname.split("/").pop() || "index.html";
-    document.querySelectorAll(".sidebar-list a").forEach(function (a) {
-      var href = a.getAttribute("href").split("?")[0].split("#")[0];
-      if (href === here)
-        a.classList.add("active");
-    });
+    var here = decodeURIComponent(location.pathname.split("/").pop()) || "index.html";
+    var parents = { "article.html": "articles.html", "unit.html": "l&p.html", "editor.html": "articles.html" };
+    var current = document.querySelector('.sidebar-list a[href="' + (parents[here] || here) + '"]');
+    if (current) {
+      current.classList.add("active");
+      if (!parents[here])
+        current.setAttribute("aria-current", "page");
+    }
   });
 })();

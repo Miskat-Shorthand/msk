@@ -60,6 +60,20 @@ describe("every page", () => {
         const different = pages.filter(({ html }) => JSON.stringify(sidebarLinks(html)) !== JSON.stringify(reference)).map(p => p.file);
         assert.deepEqual(different, []);
     });
+
+    test("has the same header and menu as index.html", () => {
+        const shell = (html: string): string => html.slice(html.indexOf('<header class="topbar">'), html.indexOf("</nav>"));
+        const reference = shell(readText("index.html"));
+        assert.ok(reference.includes("data-account"), "header not found in index.html");
+        assert.deepEqual(pages.filter(({ html }) => shell(html) !== reference).map(p => p.file), []);
+    });
+
+    test("only uses icons that exist in assets/icons.svg", () => {
+        const icons = new Set(attributesOf(readText("assets/icons.svg")).filter(a => a.tag === "symbol" && a.name === "id").map(a => a.value));
+        const unknown = pages.flatMap(({ file, html }) =>
+            attributesOf(html).filter(a => a.tag === "use" && !icons.has(a.value.split("#")[1] ?? "")).map(a => `${file}: ${a.value}`));
+        assert.deepEqual(unknown, []);
+    });
 });
 
 describe("search.html", () => {
