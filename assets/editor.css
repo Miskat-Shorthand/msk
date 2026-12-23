@@ -1,0 +1,528 @@
+/* editor.html only. Tokens and .article-body come from style.css. */
+
+.editor {
+  /* A size container would trap the fixed toolbar inside it in older browsers. */
+  container-type: normal;
+  padding-top: var(--space-16);
+}
+
+.ed-icon {
+  width: var(--size-icon-lg);
+  height: var(--size-icon-lg);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke-width);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+}
+
+.ed-btn {
+  min-height: 40px;
+  padding: var(--space-6) var(--space-14);
+  border: var(--bw-thin) solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--card-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ed-btn:hover {
+  border-color: var(--border-hover);
+}
+
+.ed-btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.ed-btn--danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.ed-btn:disabled,
+.ed-tool:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.ed-linkbtn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ed-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.ed-iconbtn:hover {
+  color: var(--text);
+}
+
+.ed-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.ed-row--end {
+  justify-content: flex-end;
+  margin-top: var(--space-20);
+}
+
+.editor :is(input, textarea),
+.ed-dialog input {
+  width: 100%;
+  border: var(--bw-thin) solid var(--border);
+  border-radius: var(--r-sm);
+  padding: var(--space-8) var(--space-10);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  /* Below 16px, iOS zooms the page when a field gets the focus. */
+  font-size: max(16px, var(--fs-lg));
+}
+
+.editor :is(input, textarea):disabled {
+  background: var(--bg-alt);
+  color: var(--text-muted);
+}
+
+/* List ------------------------------------------------------------------- */
+
+.ed-message {
+  color: var(--text-muted);
+}
+
+.ed-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.ed-list-head .page-title {
+  margin: 0;
+}
+
+.ed-account {
+  margin: var(--space-4) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+#edListBody {
+  max-width: var(--w-content-narrow);
+}
+
+.ed-list-section h2 {
+  margin: var(--space-28) 0 var(--space-8);
+  font-size: var(--fs-3xl);
+}
+
+.ed-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--bw-thin) solid var(--border);
+}
+
+.ed-item {
+  display: flex;
+  align-items: center;
+  border-bottom: var(--bw-thin) solid var(--border);
+}
+
+.ed-item__link {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-12) var(--space-4);
+  color: var(--text);
+}
+
+.ed-item__link:hover {
+  text-decoration: none;
+}
+
+.ed-item__link:hover .ed-item__title {
+  color: var(--accent);
+}
+
+.ed-item__title {
+  display: block;
+  font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
+}
+
+.ed-item__meta,
+.ed-empty {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+/* Editing ---------------------------------------------------------------- */
+
+.ed-bar {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 56px;
+  background: var(--bg);
+  border-bottom: var(--bw-thin) solid var(--border);
+}
+
+.ed-bar .ed-iconbtn {
+  margin-left: calc(-1 * var(--space-12));
+}
+
+.ed-status {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-xs);
+  line-height: var(--lh-tight);
+  color: var(--text-muted);
+}
+
+.ed-notice {
+  margin: var(--space-12) 0 0;
+  padding: var(--space-10) var(--space-14);
+  border: var(--bw-thin) solid var(--border);
+  border-left: var(--bw-heavy) solid var(--accent);
+  background: var(--bg-alt);
+  font-size: var(--fs-md);
+}
+
+.ed-notice--warn {
+  border-left-color: var(--accent-highlight);
+}
+
+.ed-main {
+  min-width: 0;
+  max-width: calc(var(--w-content-narrow) - 2 * var(--space-28));
+}
+
+.ed-tabs {
+  display: flex;
+  gap: var(--space-4);
+  margin: var(--space-16) 0 var(--space-8);
+}
+
+.ed-tab {
+  min-width: 48px;
+  min-height: 36px;
+  border: var(--bw-thin) solid var(--border);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+/* The dot marks languages that already have text. */
+.ed-tab.has-text::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: var(--space-6);
+  border-radius: var(--r-circle);
+  background: var(--accent-3);
+  vertical-align: middle;
+}
+
+.ed-tab[aria-selected="true"] {
+  background: var(--bg-inverse);
+  border-color: var(--bg-inverse);
+  color: var(--text-inverse);
+}
+
+.editor .ed-title {
+  display: block;
+  margin: 0;
+  padding: var(--space-8) 0;
+  border: none;
+  border-radius: 0;
+  resize: none;
+  overflow: hidden;
+  background: none;
+  font-family: var(--font-serif);
+  font-size: var(--fs-7xl);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+}
+
+.editor .ed-title:focus {
+  outline: none;
+}
+
+.ed-toolbar {
+  position: sticky;
+  top: calc(var(--header-h) + 56px);
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  background: var(--bg);
+  border-bottom: var(--bw-thin) solid var(--border);
+}
+
+.ed-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.ed-tool:not(:disabled):hover {
+  background: var(--bg-neutral);
+}
+
+.ed-tool[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) var(--mix-tint), transparent);
+  color: var(--accent);
+}
+
+.ed-body .article-body {
+  min-height: 45vh;
+  padding: var(--space-16) 0 var(--space-48);
+  outline: none;
+  overflow-wrap: anywhere;
+}
+
+/* Published lists and quotes have no <p> inside; the editor always does. */
+.ed-body .article-body :is(li, blockquote) > p:only-of-type {
+  margin-bottom: 0;
+}
+
+.ed-body p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.ed-image {
+  position: relative;
+}
+
+.ed-image img {
+  cursor: pointer;
+}
+
+.ed-image.is-active img {
+  outline: var(--bw-thick) solid var(--accent);
+  outline-offset: var(--focus-offset);
+}
+
+.ed-image__tools {
+  display: none;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-10);
+  text-align: left;
+}
+
+.ed-image.is-active .ed-image__tools {
+  display: flex;
+}
+
+.ed-image__tools .ed-input {
+  flex: 1 1 100%;
+}
+
+.ed-image.is-empty figcaption::before {
+  content: attr(data-placeholder);
+  opacity: var(--opacity-faint);
+  pointer-events: none;
+}
+
+.ed-side__title {
+  margin: 0;
+  font-size: var(--fs-3xl);
+}
+
+.ed-field {
+  display: block;
+  margin-top: var(--space-16);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+
+.ed-field > :is(input, textarea, img, .ed-row) {
+  margin-top: var(--space-4);
+}
+
+.ed-field textarea {
+  display: block;
+  resize: vertical;
+  line-height: var(--lh-normal);
+}
+
+.ed-field :is(input, textarea) {
+  font-weight: normal;
+}
+
+.ed-field small {
+  display: block;
+  margin-top: var(--space-4);
+  font-size: var(--fs-xs);
+  font-weight: normal;
+  line-height: var(--lh-snug);
+  color: var(--text-muted);
+}
+
+.ed-cover {
+  display: block;
+  width: 100%;
+  max-width: var(--w-article-thumb);
+  aspect-ratio: var(--ratio-thumb);
+  object-fit: cover;
+  background: var(--bg-alt);
+}
+
+/* Dialogs ---------------------------------------------------------------- */
+
+.ed-dialog {
+  width: min(var(--w-modal), calc(100vw - 32px));
+  max-height: var(--max-h-modal);
+  padding: var(--space-24);
+  border: var(--bw-thin) solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--card-bg);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.ed-dialog::backdrop {
+  background: var(--overlay-soft);
+}
+
+.ed-dialog h2 {
+  margin: 0 0 var(--space-12);
+  font-size: var(--fs-5xl);
+}
+
+.ed-dialog p {
+  margin: 0 0 var(--space-8);
+}
+
+.ed-google {
+  min-height: 44px;
+  margin: var(--space-16) 0;
+}
+
+.ed-error {
+  color: var(--danger);
+}
+
+/* Wide screens: details next to the text --------------------------------- */
+
+@media (min-width: 1100px) {
+  .ed-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: var(--space-48);
+    align-items: start;
+  }
+
+  .ed-main {
+    justify-self: center;
+    width: 100%;
+  }
+
+  .ed-side {
+    position: sticky;
+    top: calc(var(--header-h) + 56px);
+    max-height: calc(100vh - var(--header-h) - 56px);
+    overflow-y: auto;
+    padding: var(--space-16) var(--space-4);
+  }
+}
+
+/* Phones: one bar on top, the toolbar within reach of the thumb ----------- */
+
+@media (max-width: 860px) {
+  .editor-page {
+    padding-bottom: 56px;
+  }
+
+  .editor-page .topbar {
+    position: static;
+  }
+
+  .editor {
+    padding: 0 var(--space-16) var(--space-48);
+  }
+
+  .ed-bar {
+    top: 0;
+    margin: 0 calc(-1 * var(--space-16));
+    padding: 0 var(--space-12);
+  }
+
+  .ed-bar .ed-iconbtn {
+    margin-left: calc(-1 * var(--space-8));
+  }
+
+  .ed-toolbar {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: var(--ed-keyboard, 0px);
+    left: 0;
+    z-index: var(--z-topbar);
+    flex-wrap: nowrap;
+    padding: var(--space-4) var(--space-8);
+    border-top: var(--bw-thin) solid var(--border);
+    border-bottom: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ed-tool {
+    width: 44px;
+    height: 44px;
+  }
+
+  .ed-side {
+    margin-top: var(--space-16);
+    padding-top: var(--space-20);
+    border-top: var(--bw-thin) solid var(--border);
+  }
+}

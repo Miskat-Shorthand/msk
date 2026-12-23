@@ -4,7 +4,7 @@
   var indexPromise = null;
   function fetchIndex() {
     if (!indexPromise) {
-      indexPromise = fetch(INDEX_URL).then(function (res) {
+      indexPromise = fetch(INDEX_URL, { cache: "no-cache" }).then(function (res) {
         if (!res.ok)
           throw new Error("HTTP " + res.status);
         return res.json();
@@ -388,10 +388,11 @@
         (entry.tags || []).forEach(function (tg) { tagsEl.appendChild(tagPill(tg)); });
       }
       renderAuthorByline(entry);
+      showEditorLink("articleEdit", "editor.html#a-" + entry.folder);
       if (noticeEl) {
         noticeEl.hidden = !picked.isFallback;
       }
-      fetch("articles/" + entry.folder + "/" + picked.lang + ".html")
+      fetch("articles/" + entry.folder + "/" + picked.lang + ".html", { cache: "no-cache" })
         .then(function (res) { if (!res.ok)
         throw new Error("HTTP " + res.status); return res.text(); })
         .then(function (raw) {
@@ -415,6 +416,21 @@
       }
     }
   }
+  function hasEditorSession() {
+    try {
+      var session = JSON.parse(localStorage.getItem("miskat-editor-session"));
+      return !!session && session.expires > Date.now();
+    } catch (e) {
+      return false;
+    }
+  }
+  function showEditorLink(id, href) {
+    var link = document.getElementById(id);
+    if (!link || !hasEditorSession())
+      return;
+    link.href = href;
+    link.parentNode.hidden = false;
+  }
   window.miskatArticles = {
     renderRecentWidget: renderRecentWidget,
     renderList: renderList,
@@ -424,6 +440,7 @@
     renderRecentWidget("recentArticles", 5);
     renderList();
     renderArticlePage();
+    showEditorLink("articleWrite", "editor.html");
   });
   document.addEventListener("i18n:ready", function () {
     renderRecentWidget("recentArticles", 5);

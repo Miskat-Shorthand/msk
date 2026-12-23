@@ -43,9 +43,10 @@ FEEDS_DIR = "feeds"
 CONFIG_PATH = "site.config.json"
 
 # Root-level pages that are NOT listed in the sitemap: article.html and
-# unit.html are empty shells filled in by JavaScript from a query string, and
-# search.html is a results page that should not be indexed.
-SITEMAP_EXCLUDED_PAGES = {"article.html", "unit.html", "search.html"}
+# unit.html are empty shells filled in by JavaScript from a query string,
+# search.html is a results page that should not be indexed, and editor.html is
+# only for signed-in editors.
+SITEMAP_EXCLUDED_PAGES = {"article.html", "unit.html", "search.html", "editor.html"}
 
 # Tags that start a new block of text. A space is inserted before and after
 # them so "<p>a</p><p>b</p>" becomes "a b" and not "ab".

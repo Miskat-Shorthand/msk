@@ -27,8 +27,15 @@ jobs:
       - name: Install dev dependencies
         run: npm install --no-audit --no-fund
 
+      # Articles published from editor.html reach main before their index does
+      # (the deploy workflow rebuilds it), so only pull requests must include it.
       - name: Generated files are up to date
+        if: github.event_name == 'pull_request'
         run: npm run build:check
+
+      - name: Rebuild generated files
+        if: github.event_name == 'push'
+        run: npm run build
 
       - name: Type-check, unit tests, Python tests
         run: npm test
