@@ -93,7 +93,7 @@ describe("search.html", () => {
 
     test("has the elements search.js looks up by id", () => {
         const ids = new Set(attributesOf(html).filter(a => a.name === "id").map(a => a.value));
-        for (const id of ["searchForm", "searchInput", "searchStatus", "searchResults"]) {
+        for (const id of ["searchForm", "searchInput", "searchState", "searchStatus", "searchDictLink", "searchResults"]) {
             assert.ok(ids.has(id), `missing #${id}`);
         }
     });

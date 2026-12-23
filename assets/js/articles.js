@@ -82,8 +82,8 @@
       entries.slice(0, limit || 5).forEach(function (entry) {
         var picked = pickLang(entry);
         var row = el("a", { class: "article-row", href: "article.html?slug=" + encodeURIComponent(entry.slug) }, [
-          text("span", "article-row__date", formatDate(entry.date)),
-          text("span", "article-row__title", picked.data.title)
+          text("span", "article-row__title", picked.data.title),
+          text("span", "article-row__date", formatDate(entry.date))
         ]);
         wrap.appendChild(row);
       });

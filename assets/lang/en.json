@@ -311,6 +311,7 @@
   "search.loading": "Loading…",
   "search.error": "Couldn't load the search index. Please try again later.",
   "search.none": "No results for “{query}”.",
+  "search.elsewhere": "This page covers articles and units only. For words and their strokes, use the Dictionary.",
   "search.count.one": "1 result",
   "search.count.other": "{count} results",
   "search.capped": "Showing the first {count}.",

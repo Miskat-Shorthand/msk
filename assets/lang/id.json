@@ -311,6 +311,7 @@
   "search.loading": "Memuat…",
   "search.error": "Gagal memuat indeks pencarian. Coba lagi nanti.",
   "search.none": "Tidak ada hasil untuk “{query}”.",
+  "search.elsewhere": "Halaman ini hanya mencakup artikel dan unit. Untuk kata dan goresannya, pakai Kamus.",
   "search.count.one": "1 hasil",
   "search.count.other": "{count} hasil",
   "search.capped": "Menampilkan {count} pertama.",
