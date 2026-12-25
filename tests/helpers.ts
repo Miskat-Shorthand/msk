@@ -68,7 +68,7 @@ export function plain<T>(value: T): T {
 
 export type SearchDoc = {
     id: string;
-    type: "article" | "unit";
+    type: "article" | "unit" | "topic";
     url: string;
     title: string;
     excerpt: string;
@@ -92,6 +92,7 @@ export interface MskSearchApi {
     makeSnippet(doc: { body: string; excerpt: string }, terms: string[], maxLen?: number): string;
     buildArticleDocs(searchIndex: unknown, lang: string): SearchDoc[];
     buildUnitDocs(tree: unknown, lang: string): SearchDoc[];
+    buildTopicDocs(topics: unknown, lang: string): SearchDoc[];
 }
 
 /**

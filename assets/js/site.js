@@ -164,3 +164,49 @@ window.mskIcon = function (name) {
   svg.appendChild(use);
   return svg;
 };
+
+/** Page buttons (1 … 4 5 6 … 9) inside nav; a click runs go(page). Leaves nav empty when there is only one page. */
+window.mskPagination = function (nav, page, total, go) {
+  function add(text, target, labelKey) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "page-btn";
+    button.textContent = text;
+    if (labelKey)
+      button.setAttribute("aria-label", window.i18n.t(labelKey));
+    if (target === page) {
+      button.classList.add("active");
+      button.setAttribute("aria-current", "page");
+    }
+    button.disabled = target < 1 || target > total;
+    button.addEventListener("click", function () {
+      if (target === page)
+        return;
+      // The clicked button is gone once the new page is there; keep the keyboard where it was.
+      Promise.resolve(go(target)).then(function () {
+        var current = nav.querySelector(".active");
+        if (current)
+          current.focus({ preventScroll: true });
+      });
+    });
+    nav.appendChild(button);
+  }
+  nav.textContent = "";
+  if (total < 2)
+    return;
+  add("\u2039", page - 1, "pages.prev");
+  var last = 0;
+  for (var i = 1; i <= total; i++) {
+    if (i !== 1 && i !== total && Math.abs(i - page) > 1)
+      continue;
+    if (i - last > 1) {
+      var dots = document.createElement("span");
+      dots.className = "page-ellipsis";
+      dots.textContent = "\u2026";
+      nav.appendChild(dots);
+    }
+    add(String(i), i);
+    last = i;
+  }
+  add("\u203a", page + 1, "pages.next");
+};

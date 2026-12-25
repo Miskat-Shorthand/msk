@@ -1,6 +1,6 @@
 # Memasang editor artikel
 
-Editor ada di `editor.html`. Supaya bisa login dan publish, editor butuh tiga hal yang hanya bisa dibuat oleh pemilik situs. Cukup dilakukan sekali.
+Editor ada di `editor.html`: menulis artikel, dan mengatur topik kamus di Beranda. Supaya bisa login dan publish, editor butuh tiga hal yang hanya bisa dibuat oleh pemilik situs. Cukup dilakukan sekali.
 
 ```
 Browser (editor.html) ──> Apps Script (Code.gs) ──> GitHub (commit) ──> deploy otomatis
@@ -74,7 +74,25 @@ Buka Sheet **MSK Editor - Akses**:
 
 Perubahan langsung berlaku. Tab **Log** mencatat siapa mempublish apa. Jangan ubah nama kolom, dan jangan bagikan Sheet ini ke publik.
 
-Semua editor aktif bisa mengedit semua artikel dan langsung publish.
+Semua editor aktif bisa mengedit semua artikel dan topik kamus, dan langsung publish.
+
+## Topik kamus
+
+Kotak topik di Beranda diatur di `editor.html` → **Topik kamus**: tambah, ubah nama, keterangan, ikon, warna, dan letaknya, atau hapus. Hasil publish masuk ke [`assets/data/topics.json`](../assets/data/topics.json) dan dipakai oleh Beranda, Kamus, dan halaman Cari.
+
+Kata mana yang masuk ke suatu topik diatur di Sheet kamus, bukan di editor:
+
+| Kolom | Contoh | Arti |
+| --- | --- | --- |
+| `en-Topic` | `Formal; Basics` | kunci topik, harus sama dengan **Nama EN** di editor (huruf besar/kecil bebas) |
+| `id-Topic` | `Formal; Kata Dasar` | nama Indonesia, urutannya sama |
+| `my-Topic` | `Formal; Kata Asas` | nama Melayu, urutannya sama |
+
+Satu kata bisa punya beberapa topik, dipisah titik koma.
+
+- **Topik baru**: isi kolomnya di Sheet dulu. Topik itu lalu muncul di editor pada bagian **Ada di kamus, belum tampil di Beranda**, tinggal diketuk.
+- **Belum ada kata di kamus** berarti belum ada baris di Sheet dengan nama topik itu. Kotaknya tetap tampil di Beranda, tapi isinya kosong.
+- **Menghapus topik** di editor hanya menghapus kotaknya dari Beranda. Kata-katanya tetap ada di kamus.
 
 ## Perawatan
 

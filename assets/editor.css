@@ -58,7 +58,7 @@
 }
 
 .editor :is(input, textarea),
-.ed-dialog input {
+.ed-dialog :is(input, select) {
   width: 100%;
   border: var(--bw-thin) solid var(--border);
   border-radius: var(--r-md);
@@ -71,7 +71,7 @@
 }
 
 .editor :is(input, textarea):focus,
-.ed-dialog input:focus {
+.ed-dialog :is(input, select):focus {
   border-color: var(--focus-ring);
   outline: var(--bw-thin) solid var(--focus-ring);
   outline-offset: 0;
@@ -154,6 +154,176 @@
 .ed-empty {
   font-size: var(--fs-sm);
   color: var(--text-muted);
+}
+
+/* Topics ------------------------------------------------------------------ */
+
+.ed-topics {
+  padding-top: var(--space-20);
+}
+
+.ed-topics h2 {
+  margin: var(--space-20) 0 var(--space-10);
+  font-size: var(--fs-2xl);
+}
+
+.ed-topics .topic-chips {
+  margin: 0;
+}
+
+.ed-topics .topic-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  text-align: left;
+}
+
+.ed-topics .topic-chip .icon {
+  width: var(--size-icon-md);
+  height: var(--size-icon-md);
+}
+
+.ed-topics .ed-items {
+  margin-top: var(--space-20);
+}
+
+.ed-topics .topic-tile {
+  flex: 1;
+  align-items: center;
+  padding: var(--space-12) var(--space-4);
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ed-topics .topic-tile:hover .topic-tile__title {
+  color: var(--accent);
+}
+
+.ed-topics .topic-tile__text {
+  flex: 1;
+}
+
+.ed-topics .topic-tile > .icon {
+  color: var(--text-muted);
+}
+
+.ed-topic-words {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--accent-3);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+}
+
+.ed-topic-words.is-missing {
+  color: var(--accent-highlight);
+}
+
+.ed-topic {
+  width: min(500px, calc(100vw - 32px));
+}
+
+.ed-topic .topic-tile {
+  align-items: center;
+}
+
+.ed-topic .ed-field {
+  margin: var(--space-20) 0 0;
+  padding: 0;
+  border: none;
+}
+
+.ed-topic legend {
+  padding: 0;
+}
+
+.ed-lang {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-6);
+}
+
+.ed-lang > span {
+  flex: 0 0 24px;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
+.ed-topic select {
+  margin-top: var(--space-6);
+  min-height: var(--size-button);
+}
+
+.ed-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.ed-pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  cursor: pointer;
+}
+
+.ed-dialog .ed-pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ed-pick > .icon {
+  box-sizing: content-box;
+  padding: var(--space-8);
+  border-radius: var(--r-md);
+  color: var(--text-muted);
+}
+
+.ed-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-circle);
+}
+
+.ed-pick input:checked + .icon {
+  background: color-mix(in srgb, var(--topic-color) var(--mix-tint), transparent);
+  color: var(--topic-color);
+}
+
+.ed-pick input:checked + .ed-swatch,
+.ed-dialog .ed-picks input[type="color"].is-chosen {
+  outline: var(--bw-thick) solid var(--text);
+  outline-offset: var(--space-2);
+}
+
+.ed-pick input:focus-visible + * {
+  outline: var(--bw-thick) solid var(--focus-ring);
+  outline-offset: var(--space-2);
+}
+
+.ed-dialog .ed-picks input[type="color"] {
+  height: 42px;
+  padding: var(--space-4);
+  cursor: pointer;
+}
+
+/* The form is taller than a phone; its buttons stay in reach. */
+.ed-topic .ed-row--end {
+  position: sticky;
+  bottom: calc(-1 * var(--space-24));
+  margin: var(--space-20) calc(-1 * var(--space-24)) calc(-1 * var(--space-24));
+  padding: var(--space-12) var(--space-24);
+  border-top: var(--bw-thin) solid var(--border);
+  background: var(--card-bg);
 }
 
 /* Editing ---------------------------------------------------------------- */
@@ -507,6 +677,10 @@
 
   .editor {
     padding: 0 var(--space-16) var(--space-48);
+  }
+
+  .ed-list-head {
+    margin-top: var(--space-20);
   }
 
   .ed-bar {

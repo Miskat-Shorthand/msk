@@ -139,3 +139,7 @@ mark.search-hit {
 .search-result__type--unit .icon {
   color: var(--accent-3);
 }
+
+.search-result__type--topic .icon {
+  color: var(--accent);
+}
