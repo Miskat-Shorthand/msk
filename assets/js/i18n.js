@@ -1,6 +1,8 @@
 (function () {
   var LANG_KEY = "miskat-lang";
   var SUPPORTED = ["en", "id", "ms"];
+  // The texts share the "?v=" of this script: a new number also gets browsers to fetch the new texts.
+  var VERSION = document.currentScript.src.split("?")[1] || "";
   var current = localStorage.getItem(LANG_KEY) || "en";
   if (SUPPORTED.indexOf(current) === -1)
     current = "en";
@@ -30,7 +32,7 @@
     document.dispatchEvent(new CustomEvent("i18n:ready", { detail: { lang: current } }));
   }
   function load(lang) {
-    return fetch("assets/lang/" + lang + ".json").then(function (res) {
+    return fetch("assets/lang/" + lang + ".json?" + VERSION).then(function (res) {
       if (!res.ok)
         throw new Error("HTTP " + res.status);
       return res.json();

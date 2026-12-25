@@ -63,8 +63,6 @@
       Object.keys(attrs).forEach(function (k) {
         if (k === "text")
           e.textContent = attrs[k];
-        else if (k === "html")
-          e.innerHTML = attrs[k];
         else
           e.setAttribute(k, attrs[k]);
       });
@@ -233,17 +231,6 @@
     }
     return [];
   }
-  function eduLogoNode(item) {
-    if (!item.logo)
-      return el("span", { class: "about-contributor-card__edu-icon", html: svgEduIcon() });
-    var img = el("img", { class: "about-contributor-card__edu-logo", src: item.logo, alt: item.text || "", loading: "lazy" });
-    img.addEventListener("error", function () {
-      if (!img.parentNode)
-        return;
-      img.parentNode.replaceChild(el("span", { class: "about-contributor-card__edu-icon", html: svgEduIcon() }), img);
-    });
-    return img;
-  }
   function secondaryLine(row) {
     var parts = [];
     if (row.nickname)
@@ -257,55 +244,36 @@
     return parts.join(" · ");
   }
   function photoNode(row) {
-    var img = row.__photoDataUrl
-      ? el("img", { class: "contributor-row__avatar", src: row.__photoDataUrl, alt: row.fullName || "", loading: "lazy" })
-      : el("div", { class: "contributor-row__avatar contributor-row__avatar--fallback", text: initials(row.fullName) });
-    var wrap = el("div", { class: "contributor-row__photo" }, [img]);
+    return row.__photoDataUrl
+      ? el("img", { class: "contributor-photo", src: row.__photoDataUrl, alt: "", loading: "lazy" })
+      : el("div", { class: "contributor-photo contributor-photo--initials", "aria-hidden": "true", text: initials(row.fullName) });
+  }
+  /** Name, flag, and "New" for who just joined. */
+  function nameLine(row) {
+    var line = [el("span", { class: "contributor-name", text: row.fullName })];
     if (row.flag)
-      wrap.appendChild(el("span", { class: "contributor-row__flag", text: row.flag }));
-    return wrap;
+      line.push(el("span", { class: "contributor-flag", text: row.flag }));
+    if (isNewBadge(row))
+      line.push(el("span", { class: "contributor-new", text: t("index.contrib.badge.new", "New") }));
+    return el("div", { class: "contributor-line" }, line);
   }
   function contributorRow(row) {
-    var line1Children = [el("span", { class: "contributor-row__name", text: row.fullName || "" })];
-    if (isNewBadge(row)) {
-      line1Children.push(el("span", { class: "contributor-row__badge-new", text: t("index.contrib.badge.new", "New") }));
-    }
-    var body = el("div", { class: "contributor-row__body" }, [el("div", { class: "contributor-row__line1" }, line1Children)]);
-    var line2Text = secondaryLine(row);
-    if (line2Text)
-      body.appendChild(el("div", { class: "contributor-row__line2", text: line2Text }));
-    return el("div", { class: "contributor-row" }, [photoNode(row), body]);
+    var body = [nameLine(row)];
+    var second = secondaryLine(row);
+    if (second)
+      body.push(el("div", { class: "contributor-row__more", text: second }));
+    return el("div", { class: "contributor-row" }, [photoNode(row), el("div", { class: "contributor-row__body" }, body)]);
   }
   function moreRow(count) {
     return el("div", { class: "contributor-row contributor-row--more" }, [
       el("span", { text: "+" + count + " " + t("index.contrib.more", "more") })
     ]);
   }
-  function svgEduIcon() {
-    return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="M6 10.5V16c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-5.5"/></svg>';
-  }
   function detailedRoleTiers(row) {
-    var raw = currentDetailedRole(row);
-    if (!raw)
-      return [];
-    return raw.split(";").map(function (s) { return s.trim(); }).filter(Boolean);
+    return currentDetailedRole(row).split(";").map(function (s) { return s.trim(); }).filter(Boolean);
   }
-  function tierMarkerNode() {
-    var svgNs = "http://www.w3.org/2000/svg";
-    var svg = document.createElementNS(svgNs, "svg");
-    svg.setAttribute("viewBox", "0 0 10 10");
-    svg.setAttribute("aria-hidden", "true");
-    var circle = document.createElementNS(svgNs, "circle");
-    circle.setAttribute("cx", "5");
-    circle.setAttribute("cy", "5");
-    circle.setAttribute("r", "4");
-    svg.appendChild(circle);
-    return el("span", { class: "about-contributor-card__tier-marker" }, [svg]);
-  }
-  function skillChips(row) {
-    if (!row.skills)
-      return [];
-    return row.skills.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+  function skillList(row) {
+    return (row.skills || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean);
   }
   function safeHttpUrl(raw) {
     if (!raw)
@@ -319,120 +287,69 @@
     return "";
   }
   function aboutLinkList(row) {
-    var defs = [
+    return [
       { key: "web", label: t("about.contrib.link.web", "Website") },
       { key: "github", label: "GitHub" },
       { key: "twitter", label: "Twitter/X" },
       { key: "instagram", label: "Instagram" }
-    ];
-    var links = [];
-    defs.forEach(function (d) {
-      var href = safeHttpUrl(row[d.key]);
-      if (!href)
-        return;
-      links.push(el("a", { class: "about-contributor-card__link", href: href, target: "_blank", rel: "noopener noreferrer", text: d.label }));
+    ].filter(function (link) { return safeHttpUrl(row[link.key]); }).map(function (link) {
+      return el("a", { class: "btn btn--sm", href: safeHttpUrl(row[link.key]), target: "_blank", rel: "noopener noreferrer", text: link.label });
     });
-    return links;
   }
-  function renderAboutCurrentList(rows) {
-    var section = document.getElementById("contributorsCurrentSection");
-    var list = document.getElementById("contributorsCurrentList");
-    if (!section || !list)
-      return;
-    var items = buildIndexList(rows);
-    if (!items.length) {
-      section.hidden = true;
-      return;
+  /** A line of the card with an icon in front, or the logo of a school. */
+  function fact(iconName, text, logo) {
+    var icon = window.mskIcon(iconName);
+    if (logo) {
+      var image = el("img", { src: logo, alt: "", loading: "lazy" });
+      image.addEventListener("error", function () { image.replaceWith(window.mskIcon(iconName)); });
+      icon = image;
     }
-    section.hidden = false;
-    list.className = "about-contributor-grid";
-    list.innerHTML = "";
-    items.forEach(function (row) {
-      var badge = isNewBadge(row) ? { text: t("index.contrib.badge.new", "New"), cls: "about-contributor-card__badge--new" } : null;
-      list.appendChild(aboutContributorCard(row, { badge: badge, showQuote: false }));
-    });
+    return el("li", null, [icon, el("span", { text: text })]);
   }
-  function aboutContributorCard(row, opts) {
-    opts = opts || {};
-    var headerChildren = [photoNode(row)];
-    var nameLine = [el("span", { class: "about-contributor-card__name", text: row.fullName || "" })];
-    if (opts.badge)
-      nameLine.push(el("span", { class: "about-contributor-card__badge " + opts.badge.cls, text: opts.badge.text }));
-    var identity = [el("div", { class: "about-contributor-card__name-line" }, nameLine)];
-    if (row.nickname)
-      identity.push(el("div", { class: "about-contributor-card__nickname", text: row.nickname }));
-    var role = currentRole(row);
+  function aboutContributorCard(row, showQuote) {
+    var role = [row.nickname, currentRole(row)].filter(Boolean).join(" · ");
+    var identity = [nameLine(row)];
     if (role)
-      identity.push(el("span", { class: "about-contributor-card__role", text: role }));
-    headerChildren.push(el("div", { class: "about-contributor-card__identity" }, identity));
-    var card = [el("div", { class: "about-contributor-card__header" }, headerChildren)];
-    var bioText = currentBio(row);
-    if (bioText)
-      card.push(el("p", { class: "about-contributor-card__bio", text: bioText }));
-    var tiers = detailedRoleTiers(row);
-    if (tiers.length) {
-      var tierNodes = tiers.map(function (tierText) {
-        return el("li", { class: "about-contributor-card__tier" }, [
-          tierMarkerNode(),
-          el("span", { class: "about-contributor-card__tier-text", text: tierText })
-        ]);
-      });
-      card.push(el("ul", { class: "about-contributor-card__tiers" }, tierNodes));
-    }
-    var eduTiers = currentEduTiers(row);
-    if (eduTiers.length) {
-      var eduItemNodes = eduTiers.map(function (item) {
-        var itemChildren = [eduLogoNode(item)];
-        if (item.text)
-          itemChildren.push(el("span", { class: "about-contributor-card__edu-text", text: item.text }));
-        return el("li", { class: "about-contributor-card__edu-item" }, itemChildren);
-      });
-      card.push(el("ul", { class: "about-contributor-card__edu-list" }, eduItemNodes));
-    }
-    var aboutQuoteText = currentQuote(row);
-    if (opts.showQuote && aboutQuoteText) {
-      card.push(el("p", { class: "about-contributor-card__quote", text: "\u201C" + aboutQuoteText + "\u201D" }));
-    }
-    var metaBits = [];
-    var aboutLoc = currentLocation(row);
-    if (aboutLoc)
-      metaBits.push(el("span", { class: "about-contributor-card__meta-item" }, [
-        el("span", { class: "about-contributor-card__meta-icon", text: "\uD83D\uDCCD" }),
-        el("span", { text: aboutLoc })
-      ]));
-    var chips = skillChips(row);
-    if (chips.length) {
-      chips.forEach(function (c) { metaBits.push(el("span", { class: "about-contributor-card__chip", text: c })); });
-    }
-    if (metaBits.length)
-      card.push(el("div", { class: "about-contributor-card__meta" }, metaBits));
+      identity.push(el("p", { class: "contributor-card__role", text: role }));
+    var card = [el("div", { class: "contributor-card__head" }, [photoNode(row), el("div", null, identity)])];
+    if (currentBio(row))
+      card.push(el("p", { class: "contributor-card__bio", text: currentBio(row) }));
+    var facts = detailedRoleTiers(row).map(function (tier) { return fact("briefcase", tier); })
+      .concat(currentEduTiers(row).map(function (school) { return fact("learn", school.text, school.logo); }));
+    if (currentLocation(row))
+      facts.push(fact("pin", currentLocation(row)));
+    if (facts.length)
+      card.push(el("ul", { class: "contributor-card__facts" }, facts));
+    var skills = skillList(row);
+    if (skills.length)
+      card.push(el("div", { class: "contributor-card__row" }, skills.map(function (skill) { return el("span", { class: "topic-tag", text: skill }); })));
+    if (showQuote && currentQuote(row))
+      card.push(el("blockquote", { class: "contributor-card__quote", text: "\u201C" + currentQuote(row) + "\u201D" }));
     var links = aboutLinkList(row);
     if (links.length)
-      card.push(el("div", { class: "about-contributor-card__links" }, links));
-    return el("article", { class: "about-contributor-card" }, card);
+      card.push(el("div", { class: "contributor-card__row" }, links));
+    return el("article", { class: "contributor-card" }, card);
   }
-  function renderAboutSection(sectionId, listId, items, badge, showQuote) {
+  /** Shows the section with a card per person, or hides it when there is nobody to show. */
+  function renderAboutSection(sectionId, listId, rows, showQuote) {
     var section = document.getElementById(sectionId);
+    if (!section)
+      return;
+    section.hidden = !rows.length;
     var list = document.getElementById(listId);
-    if (!section || !list)
-      return;
-    if (!items.length) {
-      section.hidden = true;
-      return;
-    }
-    section.hidden = false;
-    list.className = "about-contributor-grid";
-    list.innerHTML = "";
-    items.forEach(function (row) { list.appendChild(aboutContributorCard(row, { badge: badge, showQuote: showQuote })); });
+    list.textContent = "";
+    rows.forEach(function (row) { list.appendChild(aboutContributorCard(row, showQuote)); });
   }
-  function renderAboutBuckets(buckets) {
-    var wrapper = document.getElementById("contributorsAboutSection");
-    var appreciatedTotal = buckets.emeritus.length + buckets.onHiatus.length + buckets.alumni.length;
-    if (wrapper)
-      wrapper.hidden = (appreciatedTotal === 0);
-    renderAboutSection("emeritusSection", "emeritusList", buckets.emeritus, { text: t("about.contrib.emeritus.badge", "Emeritus"), cls: "about-contributor-card__badge--emeritus" }, true);
-    renderAboutSection("hiatusSection", "hiatusList", buckets.onHiatus, { text: t("about.contrib.hiatus.badge", "On hiatus"), cls: "about-contributor-card__badge--hiatus" }, false);
-    renderAboutSection("alumniSection", "alumniList", buckets.alumni, null, false);
+  function renderAbout(rows) {
+    var section = document.getElementById("contributorsAboutSection");
+    if (!section)
+      return;
+    renderAboutSection("contributorsCurrentSection", "contributorsCurrentList", buildIndexList(rows));
+    var buckets = buildAboutBuckets(rows);
+    renderAboutSection("emeritusSection", "emeritusList", buckets.emeritus, true);
+    renderAboutSection("hiatusSection", "hiatusList", buckets.onHiatus);
+    renderAboutSection("alumniSection", "alumniList", buckets.alumni);
+    section.hidden = !(buckets.emeritus.length || buckets.onHiatus.length || buckets.alumni.length);
   }
   function buildTestimonialList(rows) {
     return rows.filter(function (r) {
@@ -544,15 +461,9 @@
       .then(function (result) {
       if (!result.ok)
         return;
-      var buckets = buildAboutBuckets(result.rows);
-      window.MSKContributors = {
-        rows: result.rows,
-        indexList: buildIndexList(result.rows),
-        aboutBuckets: buckets
-      };
+      window.MSKContributors = { rows: result.rows };
       render(result.rows);
-      renderAboutCurrentList(result.rows);
-      renderAboutBuckets(buckets);
+      renderAbout(result.rows);
       renderTestimonials(result.rows);
       document.dispatchEvent(new CustomEvent("contributors:ready", { detail: { rows: result.rows } }));
     })
@@ -562,8 +473,7 @@
   document.addEventListener("i18n:ready", function () {
     if (window.MSKContributors && window.MSKContributors.rows) {
       render(window.MSKContributors.rows);
-      renderAboutCurrentList(window.MSKContributors.rows);
-      renderAboutBuckets(window.MSKContributors.aboutBuckets);
+      renderAbout(window.MSKContributors.rows);
       renderTestimonials(window.MSKContributors.rows);
     }
   });

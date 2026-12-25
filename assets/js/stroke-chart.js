@@ -1,341 +1,124 @@
 (function () {
   var DATA_URL = "assets/data/strokes.json";
   var POS_ORDER = ["normal", "initial", "medial", "final"];
-  var state = { groups: [], query: "", activeGroup: "" };
+  var groups = [];
   function el(tag, attrs, children) {
     var e = document.createElement(tag);
-    if (attrs)
-      Object.keys(attrs).forEach(function (k) {
-        if (k === "text")
-          e.textContent = attrs[k];
-        else if (k === "html")
-          e.innerHTML = attrs[k];
-        else
-          e.setAttribute(k, attrs[k]);
-      });
+    Object.keys(attrs).forEach(function (k) {
+      if (k === "text")
+        e.textContent = attrs[k];
+      else
+        e.setAttribute(k, attrs[k]);
+    });
     (children || []).forEach(function (c) { if (c)
       e.appendChild(c); });
     return e;
   }
-  function t(key, fallback) {
-    if (window.i18n && window.i18n.t) {
-      var val = window.i18n.t(key);
-      return (val === key) ? fallback : val;
-    }
-    return fallback;
+  function t(key) { return window.i18n.t(key); }
+  /** A label or note in the current language, or else in another one. */
+  function text(values) {
+    return (values && (values[window.i18n.lang()] || values.en || values.id) || "").trim();
   }
-  function groupLabel(group) {
-    var lang = (window.i18n && window.i18n.lang) ? window.i18n.lang() : "en";
-    return (group.label && (group.label[lang] || group.label.en)) || group.id;
+  /** Place in the row of forms. Forms without a named position come last. */
+  function position(form) {
+    var place = POS_ORDER.indexOf(form.pos);
+    return place === -1 ? POS_ORDER.length : place;
   }
-  function posLabel(pos) {
-    if (!pos)
-      return "";
-    return t("stroke.pos." + pos, pos.charAt(0).toUpperCase() + pos.slice(1));
-  }
-  function formsCountLabel(count) {
-    var key = count === 1 ? "stroke.card.form" : "stroke.card.forms";
-    var fallback = count === 1 ? "{n} form" : "{n} forms";
-    return t(key, fallback).replace("{n}", String(count));
-  }
-  function sortAndLabelForms(forms) {
-    var sorted = forms.slice().sort(function (a, b) {
-      var ai = POS_ORDER.indexOf(a.pos || "");
-      var bi = POS_ORDER.indexOf(b.pos || "");
-      if (ai === -1 && bi === -1)
-        return 0;
-      if (ai === -1)
-        return 1;
-      if (bi === -1)
-        return -1;
-      return ai - bi;
-    });
-    var counts = {};
-    sorted.forEach(function (f) {
-      var key = f.pos || "";
-      counts[key] = (counts[key] || 0) + 1;
-    });
-    var seen = {};
-    return sorted.map(function (f) {
-      var key = f.pos || "";
-      seen[key] = (seen[key] || 0) + 1;
-      var label;
-      if (f.pos) {
-        label = counts[key] > 1 ? posLabel(f.pos) + " " + seen[key] : posLabel(f.pos);
-      }
-      else {
-        label = t("stroke.form.n", "Form {n}").replace("{n}", String(seen[key]));
-      }
-      return { form: f, label: label };
+  /** The forms in reading order, each with a name such as "Initial", or "Initial 2" when there are more of them. */
+  function namedForms(forms) {
+    var sorted = forms.slice().sort(function (a, b) { return position(a) - position(b); });
+    return sorted.map(function (form, i) {
+      var same = sorted.filter(function (other) { return other.pos === form.pos; });
+      var number = sorted.slice(0, i + 1).filter(function (other) { return other.pos === form.pos; }).length;
+      var name = form.pos ? t("stroke.pos." + form.pos) + (same.length > 1 ? " " + number : "")
+        : t("stroke.form.n").replace("{n}", String(number));
+      return { form: form, name: name };
     });
   }
-  function findNormalForm(forms) {
-    for (var i = 0; i < forms.length; i++) {
-      if (forms[i].pos === "normal")
-        return forms[i];
-    }
-    return null;
+  /** The picture for the chart itself: the normal form, or else the first one that has a picture. */
+  function preview(item) {
+    var drawn = item.forms.filter(function (form) { return form.img; });
+    return drawn.filter(function (form) { return form.pos === "normal"; })[0] || drawn[0];
   }
-  function imageBox(form, label, extraCls) {
-    var cls = "stroke-form-img" + (extraCls ? " " + extraCls : "");
-    if (form && form.img) {
-      var img = el("img", { src: form.img, alt: label, loading: "lazy" });
-      img.addEventListener("error", function () {
-        img.replaceWith(el("span", { class: "stroke-noimage-text", text: t("stroke.noimage", "No image yet") }));
-      });
-      return el("div", { class: cls }, [img]);
-    }
-    return el("div", { class: cls + " stroke-form-img--empty" }, [
-      el("span", { class: "stroke-noimage-text", text: t("stroke.noimage", "No image yet") })
+  function tile(item) {
+    var form = preview(item);
+    var picture = form && el("span", { class: "stroke-image" }, [el("img", { src: form.img, alt: "", loading: "lazy" })]);
+    if (picture)
+      picture.firstChild.addEventListener("error", function () { picture.remove(); });
+    var button = el("button", { type: "button", class: "stroke-tile", "aria-haspopup": "dialog" }, [
+      el("span", { class: "stroke-tile__label", text: item.label }),
+      picture,
+      item.forms.length > 1 && el("span", { class: "stroke-tile__caption", text: t("stroke.card.forms").replace("{n}", String(item.forms.length)) })
+    ]);
+    button.addEventListener("click", function () { openDetail(item); });
+    return button;
+  }
+  /** A dialog with a close button. Escape and a click next to it close it too. */
+  function openDialog(className, title, children) {
+    var close = el("button", { type: "button", class: "icon-btn", "aria-label": t("stroke.modal.close") }, [window.mskIcon("close")]);
+    var dialog = el("dialog", { class: className, "aria-label": title }, [
+      el("div", { class: "stroke-dialog__head" }, [el("h2", { text: title }), close])
+    ].concat(children));
+    close.addEventListener("click", function () { dialog.close(); });
+    dialog.addEventListener("click", function (e) { if (e.target === dialog)
+      dialog.close(); });
+    dialog.addEventListener("close", function () { dialog.remove(); });
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  }
+  function formPicture(entry) {
+    function missing() { return el("span", { class: "stroke-image stroke-image--none", text: t("stroke.noimage") }); }
+    if (!entry.form.img)
+      return missing();
+    var button = el("button", { type: "button", class: "stroke-image", title: t("stroke.modal.zoom") }, [el("img", { src: entry.form.img, alt: entry.name })]);
+    button.addEventListener("click", function () {
+      openDialog("stroke-dialog stroke-dialog--zoom", entry.name, [el("img", { src: entry.form.img, alt: "" })]);
+    });
+    button.firstChild.addEventListener("error", function () { button.replaceWith(missing()); });
+    return button;
+  }
+  function openDetail(item) {
+    var notes = text(item.notes);
+    openDialog("stroke-dialog", item.label, [
+      el("ul", { class: "stroke-forms" }, namedForms(item.forms).map(function (entry) {
+        return el("li", { class: "stroke-form" + (entry.form.pos === "normal" ? " stroke-form--normal" : "") }, [
+          formPicture(entry), el("span", { text: entry.name })
+        ]);
+      })),
+      notes && el("p", { class: "stroke-dialog__notes", text: notes })
     ]);
   }
-  function itemNotesText(item) {
-    var lang = (window.i18n && window.i18n.lang) ? window.i18n.lang() : "en";
-    var n = item.notes || {};
-    return (n[lang] || n.en || n.id || "").trim();
-  }
-  function itemTile(item) {
-    var forms = item.forms || [];
-    var countText = formsCountLabel(forms.length);
-    var children = [
-      el("span", { class: "stroke-tile-label", text: item.label }),
-      imageBox(findNormalForm(forms), item.label)
-    ];
-    if (forms.length > 1) {
-      children.push(el("span", { class: "stroke-tile-caption", text: countText }));
-    }
-    var btn = el("button", {
-      class: "stroke-tile",
-      type: "button",
-      "aria-haspopup": "dialog",
-      "aria-label": item.label + " — " + countText
-    }, children);
-    btn.addEventListener("click", function () { openDetailModal(item); });
-    return btn;
-  }
-  var modalLastFocused = null;
-  function ensureModal() {
-    if (document.getElementById("strokeModalBackdrop"))
-      return;
-    var closeBtn = el("button", {
-      class: "stroke-modal-close",
-      id: "strokeModalClose",
-      type: "button",
-      "aria-label": t("stroke.modal.close", "Close"),
-      html: "&times;"
-    });
-    var head = el("div", { class: "stroke-modal-head" }, [
-      el("h3", { class: "stroke-modal-title", id: "strokeModalTitle" }),
-      closeBtn
-    ]);
-    var forms = el("div", { class: "stroke-modal-forms", id: "strokeModalForms" });
-    var notes = el("p", { class: "stroke-modal-notes", id: "strokeModalNotes" });
-    var modal = el("div", {
-      class: "stroke-modal",
-      role: "dialog",
-      "aria-modal": "true",
-      "aria-labelledby": "strokeModalTitle"
-    }, [head, forms, notes]);
-    var backdrop = el("div", { class: "stroke-modal-backdrop", id: "strokeModalBackdrop" }, [modal]);
-    backdrop.addEventListener("click", function (e) { if (e.target === backdrop)
-      closeDetailModal(); });
-    closeBtn.addEventListener("click", closeDetailModal);
-    document.body.appendChild(backdrop);
-  }
-  function modalFormEntry(entry) {
-    var form = entry.form, label = entry.label;
-    var box = imageBox(form, label, "stroke-form-img--big");
-    if (form.img) {
-      box.classList.add("stroke-zoomable");
-      box.setAttribute("role", "button");
-      box.setAttribute("tabindex", "0");
-      box.setAttribute("aria-label", t("stroke.modal.zoom", "Enlarge") + " — " + label);
-      var open = function () { openLightbox(form.img, label); };
-      box.addEventListener("click", open);
-      box.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          open();
-        }
-      });
-    }
-    return el("div", { class: "stroke-modal-form" }, [
-      box,
-      el("span", { class: "stroke-modal-form-label", text: label })
-    ]);
-  }
-  function openDetailModal(item) {
-    ensureModal();
-    var backdrop = document.getElementById("strokeModalBackdrop");
-    document.getElementById("strokeModalTitle").textContent = item.label;
-    var formsWrap = document.getElementById("strokeModalForms");
-    formsWrap.innerHTML = "";
-    sortAndLabelForms(item.forms || []).forEach(function (entry) {
-      formsWrap.appendChild(modalFormEntry(entry));
-    });
-    var notesEl = document.getElementById("strokeModalNotes");
-    var notesText = itemNotesText(item);
-    notesEl.textContent = notesText;
-    notesEl.style.display = notesText ? "" : "none";
-    modalLastFocused = document.activeElement;
-    backdrop.classList.add("open");
-    document.body.classList.add("stroke-modal-lock");
-    document.getElementById("strokeModalClose").focus();
-  }
-  function closeDetailModal() {
-    var backdrop = document.getElementById("strokeModalBackdrop");
-    if (!backdrop || !backdrop.classList.contains("open"))
-      return;
-    backdrop.classList.remove("open");
-    if (!isLightboxOpen())
-      document.body.classList.remove("stroke-modal-lock");
-    if (modalLastFocused && modalLastFocused.focus)
-      modalLastFocused.focus();
-  }
-  function isDetailModalOpen() {
-    var backdrop = document.getElementById("strokeModalBackdrop");
-    return !!backdrop && backdrop.classList.contains("open");
-  }
-  var lightboxLastFocused = null;
-  function ensureLightbox() {
-    if (document.getElementById("strokeLightboxBackdrop"))
-      return;
-    var closeBtn = el("button", {
-      class: "stroke-modal-close stroke-lightbox-close",
-      id: "strokeLightboxClose",
-      type: "button",
-      "aria-label": t("stroke.modal.close", "Close"),
-      html: "&times;"
-    });
-    var img = el("img", { class: "stroke-lightbox-img", id: "strokeLightboxImg", alt: "" });
-    var caption = el("p", { class: "stroke-lightbox-caption", id: "strokeLightboxCaption" });
-    var box = el("div", {
-      class: "stroke-lightbox",
-      role: "dialog",
-      "aria-modal": "true",
-      "aria-labelledby": "strokeLightboxCaption"
-    }, [closeBtn, img, caption]);
-    var backdrop = el("div", { class: "stroke-lightbox-backdrop", id: "strokeLightboxBackdrop" }, [box]);
-    backdrop.addEventListener("click", function (e) { if (e.target === backdrop)
-      closeLightbox(); });
-    closeBtn.addEventListener("click", closeLightbox);
-    document.body.appendChild(backdrop);
-  }
-  function openLightbox(src, label) {
-    ensureLightbox();
-    var backdrop = document.getElementById("strokeLightboxBackdrop");
-    document.getElementById("strokeLightboxImg").src = src;
-    document.getElementById("strokeLightboxImg").alt = label;
-    document.getElementById("strokeLightboxCaption").textContent = label;
-    lightboxLastFocused = document.activeElement;
-    backdrop.classList.add("open");
-    document.body.classList.add("stroke-modal-lock");
-    document.getElementById("strokeLightboxClose").focus();
-  }
-  function closeLightbox() {
-    var backdrop = document.getElementById("strokeLightboxBackdrop");
-    if (!backdrop || !backdrop.classList.contains("open"))
-      return;
-    backdrop.classList.remove("open");
-    if (!isDetailModalOpen())
-      document.body.classList.remove("stroke-modal-lock");
-    if (lightboxLastFocused && lightboxLastFocused.focus)
-      lightboxLastFocused.focus();
-  }
-  function isLightboxOpen() {
-    var backdrop = document.getElementById("strokeLightboxBackdrop");
-    return !!backdrop && backdrop.classList.contains("open");
-  }
-  document.addEventListener("keydown", function (e) {
-    if (e.key !== "Escape")
-      return;
-    if (isLightboxOpen()) {
-      closeLightbox();
-      return;
-    }
-    if (isDetailModalOpen())
-      closeDetailModal();
-  });
-  function matchesQuery(item, q) {
-    if (!q)
-      return true;
-    return item.label.toLowerCase().indexOf(q) !== -1 || item.id.toLowerCase().indexOf(q) !== -1;
-  }
-  function renderChips() {
-    var wrap = document.getElementById("strokeGroupChips");
-    if (!wrap)
-      return;
-    wrap.innerHTML = "";
-    var all = el("button", { class: "topic-chip" + (state.activeGroup === "" ? " active" : ""), text: t("stroke.filter.all", "All") });
-    all.addEventListener("click", function () { state.activeGroup = ""; renderChips(); renderChart(); });
-    wrap.appendChild(all);
-    state.groups.forEach(function (g) {
-      var chip = el("button", { class: "topic-chip" + (state.activeGroup === g.id ? " active" : ""), text: groupLabel(g) });
-      chip.addEventListener("click", function () { state.activeGroup = g.id; renderChips(); renderChart(); });
-      wrap.appendChild(chip);
-    });
-  }
-  function renderChart() {
+  function render() {
     var root = document.getElementById("strokeChartRoot");
-    var status = document.getElementById("strokeStatus");
-    if (!root)
-      return;
-    root.innerHTML = "";
-    var q = state.query.trim().toLowerCase();
-    var groupsToShow = state.groups.filter(function (g) { return !state.activeGroup || g.id === state.activeGroup; });
-    var totalShown = 0;
-    groupsToShow.forEach(function (group) {
-      var items = group.items.filter(function (item) { return matchesQuery(item, q); });
-      if (!items.length)
-        return;
-      totalShown += items.length;
-      var sectionChildren = [
-        el("h2", { class: "stroke-section-title", text: groupLabel(group) }),
-        el("div", { class: "stroke-grid" }, items.map(itemTile))
-      ];
-      root.appendChild(el("section", { class: "stroke-section" }, sectionChildren));
+    root.textContent = "";
+    groups.forEach(function (group) {
+      root.appendChild(el("section", { class: "stroke-section" }, [
+        el("h2", { class: "page-title section-header__title", text: text(group.label) || group.id }),
+        el("div", { class: "stroke-grid" }, group.items.map(tile))
+      ]));
     });
-    if (status)
-      status.textContent = totalShown ? "" : t("stroke.status.empty", "Nothing matches.");
-  }
-  function loadData() {
+    var drawn = groups.some(function (group) { return group.items.some(preview); });
+    root.classList.toggle("stroke-chart--drawn", drawn);
     var status = document.getElementById("strokeStatus");
-    if (status)
-      status.textContent = t("stroke.status.loading", "Loading chart...");
-    fetch(DATA_URL)
-      .then(function (res) {
+    status.textContent = drawn ? "" : t("stroke.status.nopictures");
+  }
+  // Every text comes from the language file, so the chart waits for it.
+  document.addEventListener("i18n:ready", function () {
+    if (groups.length)
+      return render();
+    var status = document.getElementById("strokeStatus");
+    status.textContent = t("stroke.status.loading");
+    fetch(DATA_URL).then(function (res) {
       if (!res.ok)
         throw new Error("HTTP " + res.status);
       return res.json();
-    })
-      .then(function (data) {
-      state.groups = (data && data.groups) || [];
-      if (status)
-        status.textContent = "";
-      renderChips();
-      renderChart();
-    })
-      .catch(function () {
-      if (status) {
-        status.classList.add("error");
-        status.textContent = t("stroke.status.error", "Failed to load stroke chart data.");
-      }
+    }).then(function (data) {
+      groups = data.groups;
+      render();
+    }).catch(function (err) {
+      console.error("Failed to load the stroke chart:", err);
+      status.classList.add("error");
+      status.textContent = t("stroke.status.error");
     });
-  }
-  document.addEventListener("DOMContentLoaded", function () {
-    var searchInput = document.getElementById("strokeSearch");
-    if (searchInput) {
-      searchInput.addEventListener("input", function () {
-        state.query = searchInput.value;
-        renderChart();
-      });
-    }
-    loadData();
-  });
-  document.addEventListener("i18n:ready", function () {
-    if (state.groups.length) {
-      renderChips();
-      renderChart();
-    }
   });
 })();

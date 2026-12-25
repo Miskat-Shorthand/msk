@@ -7,39 +7,6 @@
   gap: var(--space-8);
 }
 
-/* Visually hidden but still read by screen readers. */
-.search-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.search-field {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.search-field .icon {
-  position: absolute;
-  top: 50%;
-  left: var(--space-14);
-  transform: translateY(-50%);
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
-.search-field .search-input {
-  width: 100%;
-  padding-left: calc(var(--space-14) + var(--size-icon-lg) + var(--space-10));
-}
-
 /* One line of text while there are results; a box with an icon and links when there are none. */
 .search-state {
   margin-top: var(--space-16);

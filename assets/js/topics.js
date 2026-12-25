@@ -48,6 +48,7 @@ window.MskTopics = (function () {
     return values[lang] || values.en || values.id || values.ms || "";
   }
 
+  /** The colour of a topic, for use in CSS. */
   function color(topic) {
     return topic.color.charAt(0) === "#" ? topic.color : "var(--" + topic.color + ")";
   }
@@ -124,5 +125,5 @@ window.MskTopics = (function () {
     });
   });
 
-  return { load: load, fold: fold, split: split, text: text, fill: fill };
+  return { load: load, fold: fold, split: split, text: text, color: color, fill: fill };
 })();

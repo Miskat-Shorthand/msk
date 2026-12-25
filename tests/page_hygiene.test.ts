@@ -78,6 +78,18 @@ describe("every page", () => {
     });
 });
 
+describe("page scripts", () => {
+    for (const [page, script] of [["dict.html", "dict.js"], ["stroke-chart.html", "stroke-chart.js"]]) {
+        test(`${page} has every element that ${script} looks up by id`, () => {
+            const ids = attributesOf(readText(page!)).filter(a => a.name === "id").map(a => a.value);
+            const code = readText(`assets/js/${script}`);
+            const wanted = [...code.matchAll(/(?:byId|getElementById)\("([^"]+)"\)|input: "([^"]+)"/g)].map(m => m[1] ?? m[2]!);
+            assert.notEqual(wanted.length, 0);
+            assert.deepEqual(wanted.filter(id => !ids.includes(id)), []);
+        });
+    }
+});
+
 describe("search.html", () => {
     const html = readText("search.html");
 

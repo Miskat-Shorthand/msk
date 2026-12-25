@@ -79,9 +79,8 @@
   }
   function foreignLine(code, val) {
     var isItalic = RTL_OR_NONITALIC_LANGS.indexOf(code) === -1;
-    var textNode = isItalic ? el("i", { class: "word-line-text word-foreign-text", text: val })
-      : el("span", { class: "word-line-text word-foreign-text", text: val, dir: "rtl" });
-    return el("div", { class: "word-line word-line-foreign" }, [
+    var textNode = isItalic ? el("i", { text: val }) : el("span", { text: val, dir: "rtl" });
+    return el("div", { class: "word-line" }, [
       el("span", { class: "lang-badge lang-badge-foreign", text: code.toUpperCase() }),
       textNode
     ]);
@@ -97,20 +96,32 @@
     var codes = tag.toLowerCase().split(/[;,]/).map(function (s) { return s.trim(); });
     return codes.indexOf(filter) !== -1;
   }
-  var LANG_COLS = {
-    en: { topic: "en-Topic", info: "Info-en" },
-    id: { topic: "id-Topic", info: "Info-id" },
-    ms: { topic: "my-Topic", info: "Info-ms" }
+  var INFO_COLS = { en: "Info-en", id: "Info-id", ms: "Info-ms" };
+  // Divides by 2, 3, 4 and 5, so a full page has no half-empty row at the end.
+  var PAGE_SIZE = 60;
+  /** The parts of a card that practice mode can cover, with the sheet columns behind them. */
+  var PARTS = {
+    word: [COL_WORD_ID, COL_WORD_MS, COL_FOREIGN],
+    stroke: [COL_STROKE],
+    brief: [COL_BRIEF],
+    keyboard: [COL_KEY_ID, COL_KEY_MS]
   };
-  var PAGE_SIZE = 80;
-  var QUIZ_COLS = ["word", "stroke", "brief", "keyboard"];
-  var QUIZ_MASK_COLS = ["word", "stroke", "brief", "keyboard"];
+  /** The fields in the filter panel. */
+  var FIELDS = [
+    { name: "word", input: "dictSearchWord", label: "dict.search.word.label", fallback: "Word" },
+    { name: "topic", input: "dictSearchTopic", label: "dict.search.topic.label", fallback: "Topic" },
+    { name: "brief", input: "dictSearchBrief", label: "dict.th.briefform", fallback: "Brief-form" },
+    { name: "keyboard", input: "dictSearchKeyboard", label: "dict.th.keyboard", fallback: "Keyboard" },
+    { name: "notes", input: "dictSearchNotes", label: "dict.th.information", fallback: "Notes" }
+  ];
   var state = {
-    rows: [], topic: "", homeTopics: [], loadErrors: [], page: 1, langFilter: "all",
+    loading: true, failed: "", rows: [], topic: "", homeTopics: [], page: 1, langFilter: "all",
     showForeign: false,
-    quiz: { active: false, display: "blur", cols: { word: false, stroke: false, brief: false, keyboard: false }, tableVisible: true },
+    // Practice mode starts with the choices ("on"); the words follow once it has "started".
+    quiz: { on: false, started: false, display: "blur", cols: {} },
     shuffle: { active: false, seed: 1 }
   };
+  function byId(id) { return document.getElementById(id); }
   function mulberry32(seed) {
     return function () {
       seed |= 0;
@@ -131,18 +142,8 @@
     }
     return a;
   }
-  function currentLangCols() {
-    var lang = (window.i18n && window.i18n.lang) ? window.i18n.lang() : "en";
-    return LANG_COLS[lang] || LANG_COLS.en;
-  }
   function isPhraseVal(v) {
     return /\s/.test((v || "").trim());
-  }
-  function wordLine(langTag, val) {
-    return el("div", { class: "word-line word-line-" + langTag.toLowerCase() }, [
-      el("span", { class: "lang-badge lang-badge-" + langTag.toLowerCase(), text: langTag }),
-      el("span", { class: "word-line-text", text: val || "—" })
-    ]);
   }
   function wordFieldNode(r, filter) {
     var pick = pickForFilter(r, filter, COL_WORD_ID, COL_WORD_MS);
@@ -152,16 +153,16 @@
       var idVal = (r[COL_WORD_ID] || "").trim();
       var msVal = (r[COL_WORD_MS] || "").trim();
       if (idVal && msVal && idVal !== msVal && (isPhraseVal(idVal) || isPhraseVal(msVal))) {
-        lines = [wordLine("ID", idVal), wordLine("MS", msVal)];
+        lines = [langLine("ID", el("span", { text: idVal })), langLine("MS", el("span", { text: msVal }))];
       }
     }
     if (!foreign && !lines)
-      return el("span", { class: "word-card-word-text", text: pick.text || "" });
+      return el("span", { text: pick.text });
     if (!lines)
-      lines = [el("div", { class: "word-line" }, [el("span", { class: "word-line-text", text: pick.text || "" })])];
+      lines = pick.text ? [el("div", { text: pick.text })] : [];
     if (foreign)
       lines.push(foreignLine(foreign.code, foreign.val));
-    return el("div", { class: "word-dual-cell" }, lines);
+    return el("div", null, lines);
   }
   function el(tag, attrs, children) {
     var e = document.createElement(tag);
@@ -169,8 +170,6 @@
       Object.keys(attrs).forEach(function (k) {
         if (k === "text")
           e.textContent = attrs[k];
-        else if (k === "html")
-          e.innerHTML = attrs[k];
         else
           e.setAttribute(k, attrs[k]);
       });
@@ -188,55 +187,64 @@
     return /^https?:\/\//i.test(val) && /\.(png|jpe?g|svg|gif|webp)(\?.*)?$/i.test(val);
   }
   function imgKey(colName) { return "__img__" + colName; }
-  function topicFieldNode(rawValue) {
-    var topics = topicList(rawValue);
-    if (!topics.length)
-      return el("div", { class: "word-card-topics topic-tags" });
-    return el("div", { class: "word-card-topics topic-tags" }, topics.map(function (topic) { return el("span", { class: "topic-tag", text: topic }); }));
+  function filled(r, col) {
+    return !!((r[col] || "").trim() || r[imgKey(col)]);
   }
-  function glyphOrImageNode(val, altText, imgOverride) {
-    if (imgOverride) {
-      return el("div", { class: "glyph-cell" }, [el("img", { src: imgOverride, alt: altText || "", loading: "lazy" })]);
-    }
-    if (val && isImageUrl(val)) {
-      return el("div", { class: "glyph-cell" }, [el("img", { src: val, alt: altText || "", loading: "lazy" })]);
-    }
-    return el("div", { class: "glyph-cell", text: val || "—" });
+  /** What a cell of the sheet holds: a picture, a link to one, or text. */
+  function glyphNode(r, col, altText) {
+    var val = (r[col] || "").trim();
+    var src = r[imgKey(col)] || (isImageUrl(val) ? val : "");
+    return src ? el("img", { src: src, alt: altText, loading: "lazy" }) : el("span", { text: val });
   }
-  function miniField(labelKey, labelFallback, contentNode, colKey) {
-    var valueWrap = el("div", { class: "mini-value" }, [contentNode]);
-    markQuizCell(valueWrap, colKey);
-    var field = el("div", { class: "mini-field" }, [
-      el("div", { class: "mini-label", text: t(labelKey, labelFallback) }),
-      valueWrap
-    ]);
-    field.setAttribute("data-col", colKey);
-    return field;
-  }
-  function keyLine(langTag, val, imgOverride, altText) {
-    var valueNode = imgOverride
-      ? el("img", { src: imgOverride, alt: altText || "", loading: "lazy", class: "key-line-img" })
-      : el("span", { class: "key-line-text", text: val || "—" });
-    return el("div", { class: "key-line key-line-" + langTag.toLowerCase() }, [
+  function langLine(langTag, node) {
+    return el("div", { class: "word-line" }, [
       el("span", { class: "lang-badge lang-badge-" + langTag.toLowerCase(), text: langTag }),
-      valueNode
+      node
     ]);
   }
-  function keyFieldNode(r, filter, wordText) {
-    if (filter !== "all") {
-      var single = pickForFilter(r, filter, COL_KEY_ID, COL_KEY_MS);
-      return glyphOrImageNode(single.text, wordText, r[imgKey(single.imgCol)]);
+  /** The keys for the chosen language, or for both languages when they differ. */
+  function keyboardNodes(r, filter, altText) {
+    var cols = (filter === "ms" ? [COL_KEY_MS, COL_KEY_ID] : [COL_KEY_ID, COL_KEY_MS]).filter(function (col) { return filled(r, col); });
+    if (filter === "all" && cols.length === 2 && r[COL_KEY_ID] !== r[COL_KEY_MS])
+      return [langLine("ID", glyphNode(r, COL_KEY_ID, altText)), langLine("MS", glyphNode(r, COL_KEY_MS, altText))];
+    return cols.slice(0, 1).map(function (col) { return glyphNode(r, col, altText); });
+  }
+  function topicTags(r) {
+    return el("div", { class: "word-card-topics", "data-col": "topic" }, rowTopicTriples(r).map(function (triple) {
+      var tag = el("button", { type: "button", class: "topic-tag", text: window.MskTopics.text(triple) });
+      tag.addEventListener("click", function () {
+        setTopic(topicKeyFor(triple));
+        // The clicked tag is gone; go to where the topic can be changed again.
+        byId("dictTools").scrollIntoView({ behavior: "smooth", block: "start" });
+        byId("topicChips").querySelector(".active").focus({ preventScroll: true });
+      });
+      return tag;
+    }));
+  }
+  /** Word, topics, and the ways to write it that the sheet has. */
+  function wordCard(r, infoCol, filter) {
+    var altText = pickForFilter(r, filter, COL_WORD_ID, COL_WORD_MS).text || (r[COL_FOREIGN] || "").trim();
+    var children = [el("div", { class: "word-card-head" }, [
+      quizCell("word", el("div", { class: "word-card-word" }, [wordFieldNode(r, filter)])),
+      topicTags(r)
+    ])];
+    var forms = [
+      { part: "stroke", label: t("dict.th.stroke", "Stroke"), nodes: filled(r, COL_STROKE) ? [glyphNode(r, COL_STROKE, altText)] : [] },
+      { part: "brief", label: t("dict.th.briefform", "Brief-form"), nodes: filled(r, COL_BRIEF) ? [glyphNode(r, COL_BRIEF, altText)] : [] },
+      { part: "keyboard", label: t("dict.th.keyboard", "Keyboard"), nodes: keyboardNodes(r, filter, altText) }
+    ].filter(function (form) { return form.nodes.length; });
+    if (forms.length) {
+      children.push(el("dl", { class: "word-card-forms" }, forms.map(function (form) {
+        return el("div", { "data-col": form.part }, [
+          el("dt", { text: form.label }),
+          quizCell(form.part, el("dd", null, form.nodes))
+        ]);
+      })));
     }
-    var idVal = (r[COL_KEY_ID] || "").trim();
-    var msVal = (r[COL_KEY_MS] || "").trim();
-    if (!idVal || !msVal || idVal === msVal) {
-      var pick = pickForFilter(r, "all", COL_KEY_ID, COL_KEY_MS);
-      return glyphOrImageNode(pick.text, wordText, r[imgKey(pick.imgCol)]);
-    }
-    return el("div", { class: "glyph-cell key-dual-cell" }, [
-      keyLine("ID", idVal, r[imgKey(COL_KEY_ID)], wordText),
-      keyLine("MS", msVal, r[imgKey(COL_KEY_MS)], wordText)
-    ]);
+    var notes = (r[infoCol] || "").trim();
+    if (notes)
+      children.push(el("p", { class: "word-card-notes", "data-col": "notes", text: notes }));
+    return el("article", { class: "word-card" }, children);
   }
   function rowsFromSheetJson(aoa) {
     if (!aoa || !aoa.length)
@@ -278,83 +286,94 @@
       return { ok: true, sheetName: sheetName, rows: parsed.rows };
     });
   }
-  function renderChips(topics) {
-    var wrap = document.getElementById("topicChips");
-    if (!wrap)
-      return;
-    wrap.innerHTML = "";
-    var all = el("button", { class: "topic-chip" + (state.topic === "" ? " active" : ""), text: t("dict.chip.all", "All") });
-    all.addEventListener("click", function () { setTopic(""); });
-    wrap.appendChild(all);
-    topics.forEach(function (topic) {
-      var chip = el("button", { class: "topic-chip" + (state.topic === topic.key ? " active" : ""), text: topic.label });
-      chip.addEventListener("click", function () { setTopic(topic.key); });
+  /** Fills wrap with a button per choice. The keyboard focus stays on the chosen one. */
+  function renderChoices(wrap, choices, current, choose) {
+    var hadFocus = wrap.contains(document.activeElement);
+    wrap.textContent = "";
+    choices.forEach(function (choice) {
+      var active = choice.value === current;
+      var chip = el("button", { type: "button", class: "topic-chip" + (active ? " active" : ""), "aria-pressed": String(active), text: choice.label });
+      if (choice.icon) {
+        chip.prepend(window.mskIcon(choice.icon));
+        chip.style.setProperty("--chip-color", choice.color);
+      }
+      chip.addEventListener("click", function () { choose(choice.value); });
       wrap.appendChild(chip);
+      if (active && hadFocus)
+        chip.focus({ preventScroll: true });
     });
+  }
+  function renderTopicChips() {
+    var wrap = byId("topicChips");
+    var topics = uniqueTopics();
+    // A link can ask for a topic that no word has yet.
+    if (state.topic && !topics.some(function (topic) { return topic.key === state.topic; }))
+      topics.push({ key: state.topic, label: topicLabel(state.topic) });
+    wrap.hidden = !topics.length;
+    renderChoices(wrap, [{ value: "", label: t("dict.chip.all", "All") }].concat(topics.map(function (topic) {
+      // The icon and colour of its tile on the home page, if it has one there.
+      var home = homeTopic(topic.key);
+      return { value: topic.key, label: topic.label, icon: home ? home.icon : "dictionary", color: home ? window.MskTopics.color(home) : "var(--accent)" };
+    })), state.topic, setTopic);
+    // On phones the chips are one row that scrolls sideways.
+    var active = wrap.querySelector(".active");
+    wrap.scrollLeft = active.offsetLeft - (wrap.clientWidth - active.offsetWidth) / 2;
+  }
+  function setParam(name, value) {
+    var url = new URL(location.href);
+    if (value)
+      url.searchParams.set(name, value);
+    else
+      url.searchParams.delete(name);
+    history.replaceState(null, "", url);
   }
   function setTopic(topic) {
     state.topic = topic;
     state.page = 1;
-    var url = new URL(location.href);
-    if (topic)
-      url.searchParams.set("topic", topic);
-    else
-      url.searchParams.delete("topic");
-    history.replaceState(null, "", url);
-    renderTable();
-    renderChips(uniqueTopics());
+    setParam("topic", topic);
+    renderTopicChips();
+    render();
   }
   var LANG_FILTERS = [
     { value: "all", label: "dict.filter.all", fallback: "All" },
-    { value: "id", label: "dict.filter.id", fallback: "Indonesian only" },
-    { value: "ms", label: "dict.filter.ms", fallback: "Malay only" },
-    { value: "foreign", label: "dict.filter.foreign", fallback: "Foreign only" }
+    { value: "id", label: "dict.filter.id", fallback: "Indonesian" },
+    { value: "ms", label: "dict.filter.ms", fallback: "Malay" },
+    { value: "foreign", label: "dict.filter.foreign", fallback: "Foreign" }
   ];
   function renderLangFilterChips() {
-    var wrap = document.getElementById("langFilterChips");
-    if (!wrap)
-      return;
-    wrap.innerHTML = "";
-    LANG_FILTERS.filter(function (f) {
+    renderChoices(byId("langFilterChips"), LANG_FILTERS.filter(function (f) {
       return f.value !== "foreign" || state.showForeign;
-    }).forEach(function (f) {
-      var chip = el("button", {
-        class: "topic-chip" + (state.langFilter === f.value ? " active" : ""),
-        text: t(f.label, f.fallback)
-      });
-      chip.addEventListener("click", function () { setLangFilter(f.value); });
-      wrap.appendChild(chip);
-    });
+    }).map(function (f) {
+      return { value: f.value, label: t(f.label, f.fallback) };
+    }), state.langFilter, setLangFilter);
+  }
+  function showForeign(show) {
+    state.showForeign = show;
+    byId("dictShowForeignToggle").checked = show;
   }
   function setLangFilter(filter) {
     state.langFilter = filter;
-    if (filter === "foreign") {
-      state.showForeign = true;
-      var showForeignToggle = document.getElementById("dictShowForeignToggle");
-      if (showForeignToggle)
-        showForeignToggle.checked = true;
-    }
+    if (filter === "foreign")
+      showForeign(true);
     state.page = 1;
-    var url = new URL(location.href);
-    if (filter !== "all")
-      url.searchParams.set("words", filter);
-    else
-      url.searchParams.delete("words");
-    history.replaceState(null, "", url);
+    setParam("words", filter === "all" ? "" : filter);
     renderLangFilterChips();
-    renderTable();
+    render();
+  }
+  function clearFilters() {
+    FIELDS.forEach(function (field) { byId(field.input).value = ""; });
+    showForeign(false);
+    setLangFilter("all");
+  }
+  function showAllWords() {
+    byId("dictSearchSimple").value = "";
+    clearFilters();
+    setTopic("");
   }
   function setPage(page) {
     state.page = page;
-    renderTable();
-    var wrap = document.querySelector(".cards-wrap");
-    if (wrap)
-      wrap.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-  function topicList(val) {
-    if (!val)
-      return [];
-    return val.split(";").map(function (s) { return s.trim(); }).filter(Boolean);
+    render();
+    byId("dictSummary").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   var TOPIC_LANG_COLS = ["en-Topic", "id-Topic", "my-Topic"];
   function rowTopicTriples(r) {
@@ -385,9 +404,6 @@
     });
     return map;
   }
-  function topicLabelField(lang) {
-    return (lang === "id" || lang === "ms") ? lang : "en";
-  }
   /** The topic as the sheet spells it. A link may use any of its three names, in any letter case. */
   function findTopic(name) {
     var wanted = window.MskTopics.fold(name);
@@ -400,421 +416,252 @@
     var wanted = window.MskTopics.fold(topic);
     return rowTopicKeys(r).some(function (key) { return window.MskTopics.fold(key) === wanted; });
   }
+  /** The tile on the home page for a topic of the sheet, if it has one. */
+  function homeTopic(key) {
+    return state.homeTopics.filter(function (topic) { return window.MskTopics.fold(topic.title.en) === window.MskTopics.fold(key); })[0];
+  }
   function topicLabel(key) {
-    if (!key)
-      return "";
-    var rec = topicRegistry()[key];
-    if (!rec) {
-      // Nothing in the sheet has this topic yet, but the home page may know its name.
-      var home = state.homeTopics.filter(function (topic) { return window.MskTopics.fold(topic.title.en) === window.MskTopics.fold(key); })[0];
-      return home ? window.MskTopics.text(home.title) : key;
-    }
-    var field = topicLabelField((window.i18n && window.i18n.lang) ? window.i18n.lang() : "en");
-    return rec[field] || rec.en || rec.id || rec.ms || key;
+    // Nothing in the sheet may have this topic yet, but the home page can know its name.
+    var home = homeTopic(key);
+    var names = topicRegistry()[key] || (home && home.title);
+    return names ? window.MskTopics.text(names) : key;
   }
   function uniqueTopics() {
     var registry = topicRegistry();
-    var field = topicLabelField((window.i18n && window.i18n.lang) ? window.i18n.lang() : "en");
     var list = Object.keys(registry).map(function (key) {
-      var rec = registry[key];
-      return { key: key, label: rec[field] || rec.en || rec.id || rec.ms || key };
+      return { key: key, label: window.MskTopics.text(registry[key]) };
     });
     list.sort(function (a, b) { return a.label.localeCompare(b.label); });
     return list;
   }
-  function readSearchState() {
-    var advToggle = document.getElementById("dictAdvancedToggle");
-    var advanced = !!(advToggle && advToggle.checked);
-    var val = function (id) {
-      var elx = document.getElementById(id);
-      return elx ? elx.value.trim().toLowerCase() : "";
-    };
-    if (!advanced) {
-      return { advanced: false, simple: val("dictSearchSimple") };
-    }
-    return {
-      advanced: true,
-      word: val("dictSearchWord"),
-      brief: val("dictSearchBrief"),
-      keyboard: val("dictSearchKeyboard"),
-      topic: val("dictSearchTopic"),
-      notes: val("dictSearchNotes")
-    };
+  function readSearch() {
+    var search = { simple: byId("dictSearchSimple").value.trim() };
+    FIELDS.forEach(function (field) { search[field.name] = byId(field.input).value.trim(); });
+    return search;
   }
-  function rowMatchesSearch(r, cols, s, filter) {
-    var wordVal = pickForFilter(r, filter, COL_WORD_ID, COL_WORD_MS).text;
-    var keyVal = pickForFilter(r, filter, COL_KEY_ID, COL_KEY_MS).text;
-    var foreignVal = state.showForeign ? (r[COL_FOREIGN] || "").trim() : "";
-    if (!s.advanced) {
-      if (!s.simple)
-        return true;
-      return (wordVal || "").toLowerCase().indexOf(s.simple) !== -1 ||
-        (foreignVal || "").toLowerCase().indexOf(s.simple) !== -1 ||
-        (r[cols.info] || "").toLowerCase().indexOf(s.simple) !== -1;
-    }
-    if (s.word && (wordVal || "").toLowerCase().indexOf(s.word) === -1 &&
-      (foreignVal || "").toLowerCase().indexOf(s.word) === -1)
-      return false;
-    if (s.brief && (r[COL_BRIEF] || "").toLowerCase().indexOf(s.brief) === -1)
-      return false;
-    if (s.keyboard && (keyVal || "").toLowerCase().indexOf(s.keyboard) === -1)
-      return false;
-    if (s.topic) {
-      var topicHaystack = TOPIC_LANG_COLS.map(function (col) { return r[col] || ""; }).join(" \u2022 ").toLowerCase();
-      if (topicHaystack.indexOf(s.topic) === -1)
-        return false;
-    }
-    if (s.notes && (r[cols.info] || "").toLowerCase().indexOf(s.notes) === -1)
-      return false;
-    return true;
+  function contains(text, part) {
+    return (text || "").toLowerCase().indexOf(part.toLowerCase()) !== -1;
   }
-  function searchSummaryText(s) {
-    if (!s.advanced)
-      return s.simple ? ("\"" + s.simple + "\"") : "";
-    var parts = [];
-    if (s.word)
-      parts.push("word:\"" + s.word + "\"");
-    if (s.brief)
-      parts.push("brief:\"" + s.brief + "\"");
-    if (s.keyboard)
-      parts.push("keyboard:\"" + s.keyboard + "\"");
-    if (s.topic)
-      parts.push("topic:\"" + s.topic + "\"");
-    if (s.notes)
-      parts.push("notes:\"" + s.notes + "\"");
-    return parts.join(", ");
+  function rowMatchesSearch(r, infoCol, search, filter) {
+    var word = pickForFilter(r, filter, COL_WORD_ID, COL_WORD_MS).text;
+    var keys = pickForFilter(r, filter, COL_KEY_ID, COL_KEY_MS).text;
+    var foreign = state.showForeign ? r[COL_FOREIGN] : "";
+    var topics = TOPIC_LANG_COLS.map(function (col) { return r[col]; }).join(" \u2022 ");
+    return (contains(word, search.simple) || contains(foreign, search.simple) || contains(r[infoCol], search.simple)) &&
+      (contains(word, search.word) || contains(foreign, search.word)) &&
+      contains(topics, search.topic) &&
+      contains(r[COL_BRIEF], search.brief) &&
+      contains(keys, search.keyboard) &&
+      contains(r[infoCol], search.notes);
   }
-  function renderTable() {
-    var tbody = document.getElementById("dictBody");
-    var status = document.getElementById("dictStatus");
-    if (!tbody)
-      return;
-    var cols = currentLangCols();
+  /** Practising a word takes something to guess and something to guess it from. */
+  function canPractise(r) {
+    var parts = Object.keys(PARTS).filter(function (part) { return PARTS[part].some(function (col) { return filled(r, col); }); });
+    var toGuess = parts.filter(function (part) { return state.quiz.cols[part]; });
+    return toGuess.length > 0 && toGuess.length < parts.length;
+  }
+  /** In practice mode, puts a cover over a part of the card that is to be guessed. */
+  function quizCell(part, cell) {
+    cell.setAttribute("data-col", part);
+    if (state.quiz.on && state.quiz.display === "blur" && state.quiz.cols[part]) {
+      var cover = el("div", { class: "quiz-cover", role: "button", tabindex: "0" }, [el("div", { class: "quiz-answer" }, Array.from(cell.childNodes))]);
+      reveal(cover, false);
+      cell.appendChild(cover);
+    }
+    return cell;
+  }
+  function reveal(cover, shown) {
+    cover.classList.toggle("revealed", shown);
+    if (shown)
+      cover.removeAttribute("aria-label");
+    else
+      cover.setAttribute("aria-label", t("dict.quiz.reveal.hint", "Tap to reveal"));
+  }
+  /** The filters of the panel that are in use, in words. */
+  function filterNames(search) {
+    var names = LANG_FILTERS.filter(function (f) { return f.value !== "all" && f.value === state.langFilter; })
+      .map(function (f) { return t(f.label, f.fallback); });
+    return names.concat(FIELDS.filter(function (field) { return search[field.name]; }).map(function (field) {
+      return t(field.label, field.fallback) + " “" + search[field.name] + "”";
+    }));
+  }
+  function emptyNode() {
+    var unknown = state.topic && !state.rows.some(function (r) { return hasTopic(r, state.topic); });
+    var text = unknown ? t("dict.topic.empty", "No words on “{topic}” yet.").replace("{topic}", topicLabel(state.topic))
+      : t("dict.empty", "No matching words.");
+    var showAll = el("button", { type: "button", class: "btn", text: t("dict.topic.clear", "Show all words") });
+    showAll.addEventListener("click", showAllWords);
+    return el("div", { class: "article-empty" }, [el("p", { text: text }), showAll]);
+  }
+  function showStatus(text, isError) {
+    var status = byId("dictStatus");
+    status.classList.toggle("error", isError);
+    status.textContent = text;
+  }
+  /** Brings the words, the status line and the buttons in line with the state and the fields. */
+  function render() {
+    if (state.loading)
+      return showStatus(t("dict.status.loading", "Loading data..."), false);
+    if (state.failed)
+      return showStatus(t("dict.status.fetcherror", "Failed to load data.") + " (" + state.failed + ")", true);
+    var infoCol = INFO_COLS[window.i18n.lang()];
     var filter = state.langFilter;
-    var s = readSearchState();
-    var filtered = state.rows.filter(function (r) {
-      var matchesTopic = !state.topic || hasTopic(r, state.topic);
-      var matchesLang = matchesLangFilter(r, filter);
-      var matchesForeignVisibility = state.showForeign || !isForeignOnlyRow(r);
-      return matchesTopic && matchesLang && matchesForeignVisibility && rowMatchesSearch(r, cols, s, filter);
+    var search = readSearch();
+    var quiz = state.quiz;
+    var found = state.rows.filter(function (r) {
+      return (!state.topic || hasTopic(r, state.topic)) &&
+        matchesLangFilter(r, filter) &&
+        (state.showForeign || !isForeignOnlyRow(r)) &&
+        (!quiz.on || canPractise(r)) &&
+        rowMatchesSearch(r, infoCol, search, filter);
     });
-    var totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    if (state.page > totalPages)
-      state.page = totalPages;
-    if (state.page < 1)
-      state.page = 1;
-    var startIdx = (state.page - 1) * PAGE_SIZE;
-    var pageRows = filtered.slice(startIdx, startIdx + PAGE_SIZE);
-    if (state.shuffle.active) {
+    var totalPages = Math.max(1, Math.ceil(found.length / PAGE_SIZE));
+    state.page = Math.min(state.page, totalPages);
+    var start = (state.page - 1) * PAGE_SIZE;
+    var pageRows = found.slice(start, start + PAGE_SIZE);
+    if (state.shuffle.active)
       pageRows = seededShuffle(pageRows, state.shuffle.seed * 1000003 + state.page);
-    }
-    tbody.innerHTML = "";
-    pageRows.forEach(function (r) {
-      var word = pickForFilter(r, filter, COL_WORD_ID, COL_WORD_MS);
-      var wordNode = wordFieldNode(r, filter);
-      var wordWrap = el("div", { class: "word-card-word" }, [wordNode]);
-      markQuizCell(wordWrap, "word");
-      var topicWrap = topicFieldNode(r[cols.topic]);
-      markQuizCell(topicWrap, "topic");
-      var head = el("div", { class: "word-card-head" }, [wordWrap, topicWrap]);
-      var strokeNode = glyphOrImageNode(r[COL_STROKE], word.text, r[imgKey(COL_STROKE)]);
-      var briefNode = glyphOrImageNode(r[COL_BRIEF], word.text, r[imgKey(COL_BRIEF)]);
-      var keyboardNode = keyFieldNode(r, filter, word.text);
-      var grid = el("div", { class: "word-card-grid" }, [
-        miniField("dict.th.stroke", "Stroke", strokeNode, "stroke"),
-        miniField("dict.th.briefform", "Brief-form", briefNode, "brief"),
-        miniField("dict.th.keyboard", "Keyboard", keyboardNode, "keyboard")
-      ]);
-      var card = el("div", { class: "word-card" }, [head, grid]);
-      var notesVal = (r[cols.info] || "").trim();
-      if (notesVal) {
-        var notesWrap = el("div", { class: "word-card-notes" }, [
-          el("span", { class: "mini-label", text: t("dict.th.information", "Notes") }),
-          el("span", { class: "word-card-notes-text", text: notesVal })
-        ]);
-        markQuizCell(notesWrap, "notes");
-        card.appendChild(notesWrap);
-      }
-      tbody.appendChild(card);
+    var body = byId("dictBody");
+    body.textContent = "";
+    pageRows.forEach(function (r) { body.appendChild(wordCard(r, infoCol, filter)); });
+    if (!found.length)
+      body.appendChild(emptyNode());
+    window.mskPagination(byId("dictPagination"), state.page, totalPages, setPage);
+
+    var choosing = quiz.on && !quiz.started;
+    var names = filterNames(search);
+    var range = found.length > PAGE_SIZE && !choosing ? (start + 1) + "–" + (start + pageRows.length) + " " + t("dict.status.from", "of") + " " : "";
+    showStatus([range + found.length + " " + t("dict.status.entries", "entries")].concat(names).join(" · "), false);
+    byId("dictFilterCount").textContent = names.length;
+    byId("dictFilterCount").hidden = !names.length;
+    byId("dictFilterReset").hidden = !names.length && !state.showForeign;
+
+    byId("dictQuizPanel").hidden = !choosing;
+    byId("dictQuizStart").disabled = !found.length;
+    byId("dictQuizTools").hidden = !quiz.started;
+    byId("dictQuizRevealAll").hidden = quiz.display !== "blur";
+    byId("dictShuffleReroll").hidden = !state.shuffle.active || choosing;
+    var cards = byId("dictCards");
+    cards.hidden = choosing;
+    cards.classList.toggle("quiz-active", quiz.on);
+    Object.keys(PARTS).forEach(function (part) {
+      cards.classList.toggle("quiz-hide-" + part, quiz.on && quiz.display === "hide" && quiz.cols[part]);
     });
-    renderActiveTopic();
-    if (state.topic && !state.loadErrors.length && !state.rows.some(function (r) { return hasTopic(r, state.topic); })) {
-      var showAll = el("button", { type: "button", class: "btn", text: t("dict.topic.clear", "Show all words") });
-      showAll.addEventListener("click", function () { setTopic(""); });
-      tbody.appendChild(el("div", { class: "article-empty" }, [
-        el("p", { text: t("dict.topic.empty", "No words on “{topic}” yet.").replace("{topic}", topicLabel(state.topic)) }),
-        showAll
-      ]));
-    }
-    renderPagination(totalPages);
-    applyQuizWrapClasses();
-    if (status) {
-      status.classList.remove("error");
-      var rangeStart = filtered.length ? startIdx + 1 : 0;
-      var rangeEnd = startIdx + pageRows.length;
-      var searchText = searchSummaryText(s);
-      var summary = (filtered.length > PAGE_SIZE ? rangeStart + "–" + rangeEnd + " " + t("dict.status.from", "of") + " " : "") +
-        filtered.length + " " + t("dict.status.entries", "entries") +
-        (searchText ? " · " + t("dict.status.search", "search") + ": " + searchText : "");
-      if (state.loadErrors.length) {
-        summary += " · " + t("dict.status.sheeterror", "Some data failed to load") + ": " + state.loadErrors.join(", ");
-        status.classList.add("error");
-      }
-      status.textContent = summary;
-    }
-  }
-  /** The topic that is filtered on, as a button that shows all words again. */
-  function renderActiveTopic() {
-    var button = document.getElementById("dictActiveTopic");
-    button.hidden = !state.topic;
-    button.textContent = topicLabel(state.topic);
-    button.append(window.mskIcon("close"));
-    button.setAttribute("aria-label", topicLabel(state.topic) + " — " + t("dict.topic.clear", "Show all words"));
-  }
-  function renderPagination(totalPages) {
-    var wrap = document.getElementById("dictPagination");
-    if (wrap)
-      window.mskPagination(wrap, state.page, totalPages, setPage);
-  }
-  function markQuizCell(td, colKey) {
-    td.setAttribute("data-col", colKey);
-    if (!(state.quiz.active && state.quiz.display === "blur" && state.quiz.cols[colKey]))
-      return;
-    td.setAttribute("title", t("dict.quiz.reveal.hint", "Click to reveal"));
-    if (QUIZ_MASK_COLS.indexOf(colKey) !== -1) {
-      var real = el("span", { class: "quiz-real" });
-      while (td.firstChild)
-        real.appendChild(td.firstChild);
-      td.appendChild(real);
-      td.appendChild(el("span", { class: "quiz-mask-bar", "aria-hidden": "true" }));
-      td.classList.add("quiz-masked");
-    }
-    else {
-      td.classList.add("quiz-blurred");
-    }
-  }
-  function applyQuizGate() {
-    var gate = document.getElementById("dictQuizGate");
-    var wrap = document.querySelector(".cards-wrap");
-    var pagination = document.getElementById("dictPagination");
-    var gated = state.quiz.active && !state.quiz.tableVisible;
-    if (gate)
-      gate.hidden = !gated;
-    if (wrap)
-      wrap.hidden = gated;
-    if (pagination)
-      pagination.hidden = gated;
-  }
-  function applyQuizWrapClasses() {
-    var wrap = document.querySelector(".cards-wrap");
-    if (!wrap)
-      return;
-    QUIZ_COLS.forEach(function (col) { wrap.classList.remove("quiz-hide-" + col); });
-    wrap.classList.toggle("quiz-active", !!state.quiz.active);
-    if (state.quiz.active && state.quiz.display === "hide") {
-      QUIZ_COLS.forEach(function (col) {
-        if (state.quiz.cols[col])
-          wrap.classList.add("quiz-hide-" + col);
-      });
-    }
   }
   function loadData() {
-    var status = document.getElementById("dictStatus");
-    if (status)
-      status.textContent = t("dict.status.loading", "Loading data...");
-    window.mskFetchData()
-      .then(function (data) {
-      return Promise.all(SHEETS.map(function (name) {
-        return loadOneSheet(data[name], name);
-      }));
-    })
-      .then(function (results) {
-      var allRows = [];
-      var errors = [];
-      results.forEach(function (r) {
-        if (r.ok)
-          allRows = allRows.concat(r.rows);
-        else
-          errors.push(r.sheetName);
-      });
-      state.rows = allRows;
-      state.loadErrors = errors;
+    window.mskFetchData().then(function (data) {
+      return Promise.all(SHEETS.map(function (name) { return loadOneSheet(data[name], name); }));
+    }).then(function (results) {
+      var missing = results.filter(function (r) { return !r.ok; }).map(function (r) { return r.sheetName; });
+      state.failed = missing.join(", ");
+      state.rows = [].concat.apply([], results.map(function (r) { return r.rows; }));
       var params = new URLSearchParams(location.search);
       state.topic = findTopic(params.get("topic") || "");
-      var wordsParam = params.get("words");
-      if (wordsParam === "id" || wordsParam === "ms" || wordsParam === "foreign")
-        state.langFilter = wordsParam;
-      if (state.langFilter === "foreign") {
-        state.showForeign = true;
-        var showForeignToggle = document.getElementById("dictShowForeignToggle");
-        if (showForeignToggle)
-          showForeignToggle.checked = true;
-      }
-      if (!allRows.length && errors.length) {
-        if (status) {
-          status.classList.add("error");
-          status.textContent = t("dict.status.fetcherror", "Failed to load data. Make sure the dataset is shared" +
-            "and names are correct.") + " (" + errors.join(", ") + ")";
-        }
-        return;
-      }
-      renderChips(uniqueTopics());
-      renderLangFilterChips();
-      renderTable();
-    })
-      .catch(function (err) {
-      if (status) {
-        status.classList.add("error");
-        status.textContent = t("dict.status.fetcherror", "Failed to load data.") + " (" + err.message + ")";
-      }
+      if (["id", "ms", "foreign"].indexOf(params.get("words")) !== -1)
+        state.langFilter = params.get("words");
+      if (state.langFilter === "foreign")
+        showForeign(true);
+    }).catch(function (err) {
+      state.failed = err.message;
+    }).then(function () {
+      state.loading = false;
+      renderAll();
     });
+  }
+  function renderAll() {
+    if (!state.loading && !state.failed) {
+      renderTopicChips();
+      renderLangFilterChips();
+    }
+    render();
   }
   document.addEventListener("DOMContentLoaded", function () {
     // search.html links here with ?q= so the word does not have to be typed again.
     var query = new URLSearchParams(location.search).get("q");
-    var simpleInput = document.getElementById("dictSearchSimple");
-    if (query && simpleInput)
-      simpleInput.value = query;
-    document.getElementById("dictActiveTopic").addEventListener("click", function () { setTopic(""); });
+    if (query)
+      byId("dictSearchSimple").value = query;
     window.MskTopics.load().then(function (topics) {
       state.homeTopics = topics;
-      if (state.topic)
-        renderTable();
+      renderAll();
     }).catch(function () { });
-    var searchIds = ["dictSearchSimple", "dictSearchWord", "dictSearchBrief", "dictSearchKeyboard", "dictSearchTopic", "dictSearchNotes"];
-    searchIds.forEach(function (id) {
-      var elx = document.getElementById(id);
-      if (elx)
-        elx.addEventListener("input", function () { state.page = 1; renderTable(); });
-    });
-    var advToggle = document.getElementById("dictAdvancedToggle");
-    var simpleRow = document.getElementById("simpleSearchRow");
-    var advancedRow = document.getElementById("advancedSearchRow");
-    var simpleLabel = document.getElementById("lookupSimpleLabel");
-    var advancedLabel = document.getElementById("lookupAdvancedLabel");
-    var showCategoriesToggle = document.getElementById("dictShowCategoriesToggle");
-    var topicFilterGroup = document.getElementById("topicFilterGroup");
-    function setCategoriesVisible(visible) {
-      if (topicFilterGroup)
-        topicFilterGroup.hidden = !visible;
-      if (!visible && state.topic)
-        setTopic("");
-    }
-    if (advToggle) {
-      advToggle.addEventListener("change", function () {
-        var isAdvanced = advToggle.checked;
-        if (simpleRow)
-          simpleRow.hidden = isAdvanced;
-        if (advancedRow)
-          advancedRow.hidden = !isAdvanced;
-        if (simpleLabel)
-          simpleLabel.hidden = isAdvanced;
-        if (advancedLabel)
-          advancedLabel.hidden = !isAdvanced;
-        if (!isAdvanced) {
-          if (showCategoriesToggle)
-            showCategoriesToggle.checked = false;
-          setCategoriesVisible(false);
-        }
+
+    ["dictSearchSimple"].concat(FIELDS.map(function (field) { return field.input; })).forEach(function (id) {
+      byId(id).addEventListener("input", function () {
         state.page = 1;
-        renderTable();
+        render();
       });
+    });
+    function openFilters(open) {
+      byId("dictFilterPanel").hidden = !open;
+      byId("dictFilterToggle").setAttribute("aria-expanded", String(open));
     }
-    if (showCategoriesToggle) {
-      showCategoriesToggle.addEventListener("change", function () {
-        setCategoriesVisible(showCategoriesToggle.checked);
-      });
-    }
-    var showForeignToggle = document.getElementById("dictShowForeignToggle");
-    if (showForeignToggle) {
-      showForeignToggle.addEventListener("change", function () {
-        state.showForeign = showForeignToggle.checked;
-        if (!state.showForeign && state.langFilter === "foreign") {
-          setLangFilter("all");
-        }
-        else {
-          renderLangFilterChips();
-          renderTable();
-        }
-      });
-    }
-    var quizToggle = document.getElementById("dictQuizToggle");
-    var quizPanel = document.getElementById("dictQuizPanel");
-    if (quizToggle && quizPanel) {
-      quizToggle.addEventListener("change", function () {
-        quizPanel.hidden = !quizToggle.checked;
-        state.quiz.active = quizToggle.checked;
-        state.quiz.tableVisible = !quizToggle.checked;
-        applyQuizGate();
-        renderTable();
-      });
-    }
-    var quizShowTableBtn = document.getElementById("dictQuizShowTable");
-    if (quizShowTableBtn) {
-      quizShowTableBtn.addEventListener("click", function () {
-        state.quiz.tableVisible = true;
-        applyQuizGate();
-      });
-    }
+    byId("dictFilterToggle").addEventListener("click", function () {
+      openFilters(byId("dictFilterPanel").hidden);
+    });
+    byId("dictFilterReset").addEventListener("click", clearFilters);
+    byId("dictShowForeignToggle").addEventListener("change", function () {
+      state.showForeign = this.checked;
+      if (!state.showForeign && state.langFilter === "foreign")
+        setLangFilter("all");
+      else
+        renderAll();
+    });
+
+    byId("dictQuizToggle").addEventListener("change", function () {
+      state.quiz.on = this.checked;
+      state.quiz.started = false;
+      state.page = 1;
+      if (state.quiz.on)
+        openFilters(false);
+      render();
+    });
     document.querySelectorAll("input[name='dictQuizDisplay']").forEach(function (radio) {
       radio.addEventListener("change", function () {
-        if (radio.checked) {
-          state.quiz.display = radio.value;
-          renderTable();
-        }
+        state.quiz.display = radio.value;
+        render();
       });
     });
-    QUIZ_COLS.forEach(function (col) {
-      var cb = document.getElementById("dictQuizCol_" + col);
-      if (!cb)
+    Object.keys(PARTS).forEach(function (part) {
+      var box = byId("dictQuizCol_" + part);
+      state.quiz.cols[part] = box.checked;
+      box.addEventListener("change", function () {
+        state.quiz.cols[part] = box.checked;
+        render();
+      });
+    });
+    byId("dictQuizStart").addEventListener("click", function () {
+      state.quiz.started = true;
+      render();
+    });
+    byId("dictQuizEdit").addEventListener("click", function () {
+      state.quiz.started = false;
+      render();
+    });
+    byId("dictQuizRevealAll").addEventListener("click", function () {
+      document.querySelectorAll("#dictBody .quiz-cover").forEach(function (cover) { reveal(cover, true); });
+    });
+    function toggleAnswer(ev) {
+      var cover = ev.target.closest(".quiz-cover");
+      if (!cover || (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " "))
         return;
-      cb.addEventListener("change", function () {
-        state.quiz.cols[col] = cb.checked;
-        renderTable();
-      });
+      ev.preventDefault();
+      reveal(cover, !cover.classList.contains("revealed"));
+    }
+    byId("dictBody").addEventListener("click", toggleAnswer);
+    byId("dictBody").addEventListener("keydown", toggleAnswer);
+
+    function shuffle() {
+      state.shuffle.seed = Date.now() % 1000000;
+      render();
+    }
+    byId("dictShuffleToggle").addEventListener("change", function () {
+      state.shuffle.active = this.checked;
+      shuffle();
     });
-    var revealAllBtn = document.getElementById("dictQuizRevealAll");
-    if (revealAllBtn) {
-      revealAllBtn.addEventListener("click", function () {
-        document.querySelectorAll("#dictBody .quiz-blurred, #dictBody .quiz-masked").forEach(function (td) {
-          td.classList.add("revealed");
-        });
-      });
-    }
-    var tbodyEl = document.getElementById("dictBody");
-    if (tbodyEl) {
-      tbodyEl.addEventListener("click", function (ev) {
-        var td = ev.target.closest ? ev.target.closest(".quiz-blurred, .quiz-masked") : null;
-        if (td)
-          td.classList.toggle("revealed");
-      });
-    }
-    var shuffleToggle = document.getElementById("dictShuffleToggle");
-    var shuffleReroll = document.getElementById("dictShuffleReroll");
-    if (shuffleToggle) {
-      shuffleToggle.addEventListener("change", function () {
-        state.shuffle.active = shuffleToggle.checked;
-        if (state.shuffle.active)
-          state.shuffle.seed = Date.now() % 1000000;
-        if (shuffleReroll)
-          shuffleReroll.hidden = !state.shuffle.active;
-        renderTable();
-      });
-    }
-    if (shuffleReroll) {
-      shuffleReroll.addEventListener("click", function () {
-        state.shuffle.seed = Date.now() % 1000000;
-        renderTable();
-      });
-    }
-    applyQuizGate();
+    byId("dictShuffleReroll").addEventListener("click", shuffle);
+
+    render();
     loadData();
   });
-  document.addEventListener("i18n:ready", function () {
-    if (state.rows.length) {
-      renderChips(uniqueTopics());
-      renderLangFilterChips();
-      renderTable();
-    }
-  });
+  document.addEventListener("i18n:ready", renderAll);
 })();
