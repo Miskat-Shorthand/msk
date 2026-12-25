@@ -1,0 +1,226 @@
+[
+  {
+    "icon": "trending",
+    "color": "accent",
+    "title": {
+      "en": "High Frequency",
+      "id": "Frekuensi Tinggi",
+      "ms": "Kekerapan Tinggi"
+    },
+    "desc": {
+      "en": "The most common words.",
+      "id": "Kata-kata yang paling sering dipakai.",
+      "ms": "Perkataan yang paling kerap digunakan."
+    }
+  },
+  {
+    "icon": "mail",
+    "color": "accent-2",
+    "title": {
+      "en": "Correspondence",
+      "id": "Korespondensi",
+      "ms": "Surat-menyurat"
+    },
+    "desc": {
+      "en": "Terms and brief forms for formal letters.",
+      "id": "Istilah dan bentuk singkat untuk surat resmi.",
+      "ms": "Istilah dan bentuk ringkas untuk surat rasmi."
+    }
+  },
+  {
+    "icon": "file",
+    "color": "accent-10",
+    "title": {
+      "en": "Formal",
+      "id": "Formal",
+      "ms": "Formal"
+    },
+    "desc": {
+      "en": "Formal or standard vocabulary.",
+      "id": "Kosakata formal atau standar.",
+      "ms": "Kosa kata formal atau piawai."
+    }
+  },
+  {
+    "icon": "hash",
+    "color": "accent-22",
+    "title": {
+      "en": "Numbers",
+      "id": "Angka",
+      "ms": "Nombor"
+    },
+    "desc": {
+      "en": "Counting and quantities.",
+      "id": "Hitungan dan kuantitas.",
+      "ms": "Kiraan dan kuantiti."
+    }
+  },
+  {
+    "icon": "clock",
+    "color": "accent-14",
+    "title": {
+      "en": "Time & Dates",
+      "id": "Waktu & Tanggal",
+      "ms": "Masa & Tarikh"
+    },
+    "desc": {
+      "en": "Days, months, and clock terms.",
+      "id": "Hari, bulan, dan istilah jam.",
+      "ms": "Hari, bulan, dan istilah jam."
+    }
+  },
+  {
+    "icon": "users",
+    "color": "accent-5",
+    "title": {
+      "en": "Family",
+      "id": "Keluarga",
+      "ms": "Keluarga"
+    },
+    "desc": {
+      "en": "Relatives and kinship terms.",
+      "id": "Kerabat dan istilah kekerabatan.",
+      "ms": "Saudara-mara dan istilah kekeluargaan."
+    }
+  },
+  {
+    "icon": "coffee",
+    "color": "accent-4",
+    "title": {
+      "en": "Food & Drink",
+      "id": "Makanan & Minuman",
+      "ms": "Makanan & Minuman"
+    },
+    "desc": {
+      "en": "Meals, dishes, and drinks.",
+      "id": "Hidangan, masakan, dan minuman.",
+      "ms": "Hidangan, masakan, dan minuman."
+    }
+  },
+  {
+    "icon": "pin",
+    "color": "accent-7",
+    "title": {
+      "en": "Travel",
+      "id": "Perjalanan",
+      "ms": "Perjalanan"
+    },
+    "desc": {
+      "en": "Places, transport, and directions.",
+      "id": "Tempat, transportasi, dan arah.",
+      "ms": "Tempat, pengangkutan, dan arah."
+    }
+  },
+  {
+    "icon": "monitor",
+    "color": "accent-3",
+    "title": {
+      "en": "Technology",
+      "id": "Teknologi",
+      "ms": "Teknologi"
+    },
+    "desc": {
+      "en": "Computing and internet terms.",
+      "id": "Istilah komputer dan internet.",
+      "ms": "Istilah komputer dan internet."
+    }
+  },
+  {
+    "icon": "briefcase",
+    "color": "accent-13",
+    "title": {
+      "en": "Business",
+      "id": "Bisnis",
+      "ms": "Perniagaan"
+    },
+    "desc": {
+      "en": "Office and workplace vocabulary.",
+      "id": "Kosakata kantor dan tempat kerja.",
+      "ms": "Kosa kata pejabat dan tempat kerja."
+    }
+  },
+  {
+    "icon": "activity",
+    "color": "accent-19",
+    "title": {
+      "en": "Medical",
+      "id": "Medis",
+      "ms": "Perubatan"
+    },
+    "desc": {
+      "en": "Health and clinical terms.",
+      "id": "Istilah kesehatan dan klinis.",
+      "ms": "Istilah kesihatan dan klinikal."
+    }
+  },
+  {
+    "icon": "scale",
+    "color": "accent-18",
+    "title": {
+      "en": "Legal",
+      "id": "Hukum",
+      "ms": "Undang-undang"
+    },
+    "desc": {
+      "en": "Law and government terms.",
+      "id": "Istilah hukum dan pemerintahan.",
+      "ms": "Istilah undang-undang dan pemerintahan."
+    }
+  },
+  {
+    "icon": "cloud",
+    "color": "accent-23",
+    "title": {
+      "en": "Weather",
+      "id": "Cuaca",
+      "ms": "Cuaca"
+    },
+    "desc": {
+      "en": "Climate and seasonal terms.",
+      "id": "Istilah iklim dan musim.",
+      "ms": "Istilah iklim dan musim."
+    }
+  },
+  {
+    "icon": "smile",
+    "color": "accent-17",
+    "title": {
+      "en": "Greetings",
+      "id": "Sapaan",
+      "ms": "Sapaan"
+    },
+    "desc": {
+      "en": "Everyday polite expressions.",
+      "id": "Ungkapan sopan sehari-hari.",
+      "ms": "Ungkapan sopan seharian."
+    }
+  },
+  {
+    "icon": "heart",
+    "color": "accent-11",
+    "title": {
+      "en": "Emotions",
+      "id": "Emosi",
+      "ms": "Emosi"
+    },
+    "desc": {
+      "en": "Feelings and reactions.",
+      "id": "Perasaan dan reaksi.",
+      "ms": "Perasaan dan reaksi."
+    }
+  },
+  {
+    "icon": "question",
+    "color": "accent-8",
+    "title": {
+      "en": "Question Words",
+      "id": "Kata Tanya",
+      "ms": "Kata Tanya"
+    },
+    "desc": {
+      "en": "Interrogatives.",
+      "id": "Interogativa.",
+      "ms": "Kata tanya (interogatif)."
+    }
+  }
+]

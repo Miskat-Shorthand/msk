@@ -226,6 +226,17 @@ describe("document builders", () => {
         assert.deepEqual(plain(core.buildArticleDocs({ articles: "nope" }, "en")), []);
         assert.deepEqual(plain(core.buildUnitDocs(null, "en")), []);
         assert.deepEqual(plain(core.buildUnitDocs({}, "en")), []);
+        assert.deepEqual(plain(core.buildTopicDocs(null, "en")), []);
+    });
+
+    test("a dictionary topic is found by its name in any language and opens its words", () => {
+        const topics = [{ icon: "coffee", color: "accent", title: { en: "Food & Drink", id: "Makanan & Minuman", ms: "" }, desc: { en: "Meals.", id: "", ms: "" } }];
+        const docs = core.buildTopicDocs(topics, "id");
+        for (const query of ["food", "makanan"]) assert.deepEqual(idsFor(docs, query), ["topic:Food & Drink"], query);
+        assert.equal(docs[0]?.title, "Makanan & Minuman");
+        assert.equal(docs[0]?.excerpt, "Meals.");
+        assert.equal(docs[0]?.url, "dict.html?topic=Food%20%26%20Drink");
+        assert.equal(core.buildTopicDocs(topics, "ms")[0]?.title, "Food & Drink");
     });
 
     test("unit docs use the same path format as learn.js (ids joined by '/', then URL-encoded)", () => {
@@ -250,10 +261,13 @@ describe("document builders", () => {
 describe("against the real site data", () => {
     const searchIndex = readJson("assets/search-index.json");
     const unitsIndex = readJson("assets/units-index.json");
+    const topics = readJson("assets/data/topics.json");
+    const allDocs = (lang: string) =>
+        [...core.buildArticleDocs(searchIndex, lang), ...core.buildUnitDocs(unitsIndex, lang), ...core.buildTopicDocs(topics, lang)];
 
     for (const lang of ["en", "id", "ms"]) {
         test(`every document can be found by typing its own title (${lang})`, () => {
-            const docs = [...core.buildArticleDocs(searchIndex, lang), ...core.buildUnitDocs(unitsIndex, lang)];
+            const docs = allDocs(lang);
             const prepared = core.prepareDocs(docs);
             const notFound: string[] = [];
             for (const doc of docs) {
@@ -266,8 +280,7 @@ describe("against the real site data", () => {
     }
 
     test("document ids are unique", () => {
-        const docs = [...core.buildArticleDocs(searchIndex, "en"), ...core.buildUnitDocs(unitsIndex, "en")];
-        const ids = docs.map(d => d.id);
+        const ids = allDocs("en").map(d => d.id);
         assert.equal(new Set(ids).size, ids.length);
     });
 });

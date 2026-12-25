@@ -370,6 +370,25 @@
     return docs;
   }
 
+  /** assets/data/topics.json  ->  one document per dictionary topic, found by its name in any language. */
+  function buildTopicDocs(topics, lang) {
+    if (!Array.isArray(topics)) return [];
+    return topics.map(function (topic) {
+      var names = Object.keys(topic.title).map(function (l) { return topic.title[l]; });
+      return {
+        id: "topic:" + topic.title.en,
+        type: "topic",
+        url: "dict.html?topic=" + encodeURIComponent(topic.title.en),
+        title: topic.title[lang] || topic.title.en,
+        excerpt: topic.desc[lang] || topic.desc.en || "",
+        body: "",
+        tags: names,
+        date: null,
+        crumbs: ""
+      };
+    });
+  }
+
   global.MskSearch = {
     MIN_TERM_LENGTH: MIN_TERM_LENGTH,
     fold: fold,
@@ -383,6 +402,7 @@
     makeSnippet: makeSnippet,
     pickLangData: pickLangData,
     buildArticleDocs: buildArticleDocs,
-    buildUnitDocs: buildUnitDocs
+    buildUnitDocs: buildUnitDocs,
+    buildTopicDocs: buildTopicDocs
   };
 })(typeof window !== "undefined" ? window : globalThis);

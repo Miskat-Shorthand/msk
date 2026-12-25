@@ -667,10 +667,6 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
   padding: var(--space-20) var(--space-10);
 }
 
-.sidebar-top {
-  display: none;
-}
-
 .sidebar-section + .sidebar-section {
   margin-top: var(--space-24);
 }
@@ -782,11 +778,12 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-8);
-    margin: 0 calc(-1 * var(--space-10)) var(--space-16);
-    padding: var(--space-8) var(--space-10) var(--space-8) var(--space-20);
-    border-bottom: var(--bw-thin) solid var(--border);
+    height: var(--header-h);
     background: var(--sidebar-bg);
+  }
+
+  .sidebar-top .sidebar-title {
+    margin: 0;
   }
 
   .sidebar-list a {
@@ -832,6 +829,18 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
   color: var(--text-muted);
   margin: var(--space-6) 0 0;
   text-wrap: pretty;
+}
+
+.section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0 var(--space-16);
+}
+
+.section-header .btn {
+  margin-bottom: var(--space-16);
 }
 
 .section-header__title {
@@ -1256,16 +1265,18 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
 
 .why-strip {
   display: grid;
-  gap: var(--space-20);
-  padding: var(--space-20);
-  border-radius: var(--r-xl);
-  background: var(--bg-alt);
+  gap: var(--space-24) var(--space-32);
 }
 
 .why-item {
   display: flex;
   align-items: flex-start;
   gap: var(--space-14);
+}
+
+/* Tiles are filled by assets/js/topics.js, which also decides how many fit on a page. */
+.topic-directory {
+  scroll-margin-top: calc(var(--header-h) + var(--space-16));
 }
 
 .topic-grid {
@@ -1275,10 +1286,10 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
 
 .topic-tile {
   display: flex;
-  align-items: center;
-  gap: var(--space-10);
+  align-items: flex-start;
+  gap: var(--space-12);
   min-width: 0;
-  padding: var(--space-10);
+  padding: var(--space-12) var(--space-14);
   border: var(--bw-thin) solid var(--border);
   border-radius: var(--r-md);
   background: var(--card-bg);
@@ -1301,26 +1312,20 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
   min-width: 0;
 }
 
-.topic-tile h3 {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: var(--fs-md);
+.topic-tile__title {
+  display: block;
+  font-size: var(--fs-base);
   font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
   overflow-wrap: anywhere;
 }
 
-.topic-tile p {
-  display: none;
-  margin: var(--space-2) 0 0;
+.topic-tile__desc {
+  display: block;
+  margin-top: var(--space-2);
   color: var(--text-muted);
   font-size: var(--fs-sm);
   line-height: var(--lh-snug);
-}
-
-@container content (min-width: 312px) {
-  .topic-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @container content (min-width: 600px) {
@@ -1344,22 +1349,18 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
   }
 
   .feature-grid,
-  .why-strip {
+  .topic-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .why-strip {
-    padding: var(--space-24);
-  }
-
-  .topic-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @container content (min-width: 900px) {
   .feature-grid,
-  .why-strip {
+  .topic-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
@@ -1369,14 +1370,6 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
     padding: var(--space-20);
   }
 
-  .topic-tile {
-    align-items: flex-start;
-    padding: var(--space-14);
-  }
-
-  .topic-tile p {
-    display: block;
-  }
 }
 
 .filter-group {
@@ -1468,10 +1461,30 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
   color: var(--accent-contrast);
 }
 
+.dict-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  margin: 0 0 var(--card-gap);
+}
+
 .dict-status {
   font-size: var(--fs-md);
   color: var(--text-muted);
-  margin: 0 0 var(--card-gap);
+  margin: 0;
+}
+
+.active-topic {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  text-align: left;
+}
+
+.active-topic .icon {
+  width: var(--size-icon-sm);
+  height: var(--size-icon-sm);
 }
 
 .dict-status.error {
@@ -1484,6 +1497,10 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
   align-items: center;
   gap: var(--space-6);
   margin: var(--space-20) 0 0;
+}
+
+.pagination:empty {
+  display: none;
 }
 
 .pagination .page-btn {
@@ -1524,6 +1541,10 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
 .cards {
   columns: var(--min-w-card-col);
   column-gap: var(--card-gap);
+}
+
+.cards .article-empty {
+  column-span: all;
 }
 
 .word-card {
@@ -1903,21 +1924,20 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
 .site-footer {
   flex-shrink: 0;
   border-top: var(--bw-thin) solid var(--border);
-  padding: var(--space-24) var(--space-20) var(--space-6);
+  padding: var(--space-24) var(--page-pad) var(--space-6);
   color: var(--text-muted);
   font-size: var(--fs-md);
   text-align: center;
-  text-wrap: balance;
 }
 
 .site-footer-ls {
   flex-shrink: 0;
-  padding: 0 var(--space-20) var(--space-24);
+  padding: 0 var(--page-pad) var(--space-24);
   color: var(--text-muted);
   font-size: var(--fs-xs);
   line-height: var(--lh-normal);
   text-align: center;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 .contributors-section[hidden] {
@@ -2482,47 +2502,19 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
   will-change: scroll-position;
 }
 
-/* A bordered box of links, one per row. */
-.link-panel {
-  overflow: hidden;
-  border: var(--bw-thin) solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--card-bg);
-}
-
-.recent-articles__art {
-  display: none;
-}
-
-.recent-articles__main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.recent-articles__list {
-  flex: 1 1 auto;
-}
-
-.recent-articles .article-empty {
-  margin: 0;
-  border: 0;
-}
-
-.article-more .article-row:last-child {
-  border-bottom: 0;
-}
-
+/* Article titles, one per row with a thin line in between. */
 .article-row {
   display: block;
-  padding: var(--space-14) var(--space-16);
-  border-bottom: var(--bw-thin) solid var(--border);
+  padding: var(--space-12) 0;
   color: var(--text);
 }
 
-.article-row:hover,
-.recent-articles__all:hover {
-  background: var(--bg-alt);
+.article-row + .article-row {
+  border-top: var(--bw-thin) solid var(--border);
+}
+
+.article-row:hover {
+  color: var(--accent);
   text-decoration: none;
 }
 
@@ -2539,9 +2531,28 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
   color: var(--text-muted);
 }
 
+.recent-articles__art {
+  display: none;
+}
+
+.recent-articles__main {
+  min-width: 0;
+}
+
+.recent-articles .article-row:first-child {
+  padding-top: 0;
+}
+
+.recent-articles .article-empty {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  text-align: left;
+}
+
 .recent-articles__all {
-  display: block;
-  padding: var(--space-14) var(--space-16);
+  display: inline-block;
+  padding: var(--space-10) 0;
   font-size: var(--fs-base);
   font-weight: var(--fw-semibold);
 }
@@ -2549,22 +2560,17 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
 @container content (min-width: 600px) {
   .recent-articles {
     display: grid;
-    grid-template-columns: 130px minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-24);
   }
 
-  /* The drawing fits the height of the list instead of stretching it. */
+  /* The drawing has empty space around it; the margins trim that. */
   .recent-articles__art {
-    position: relative;
     display: block;
-    background: var(--bg-alt);
-  }
-
-  .recent-articles__art img {
-    position: absolute;
-    inset: var(--space-8);
-    width: calc(100% - 2 * var(--space-8));
-    height: calc(100% - 2 * var(--space-8));
-    object-fit: contain;
+    width: 96px;
+    height: auto;
+    margin: -16px -8px;
   }
 
   .article-row {
@@ -3080,8 +3086,8 @@ a.article-tag-pill:hover {
   margin-top: var(--section-gap);
 }
 
-.article-more .link-panel {
-  margin-top: var(--space-16);
+.article-more .article-rows {
+  margin-top: var(--space-4);
 }
 
 @container content (min-width: 860px) {

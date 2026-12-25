@@ -2,7 +2,8 @@
  * Backend for editor.html (Google Apps Script web app).
  *
  * What it does: checks who may write (a private Google Sheet), keeps drafts in
- * a private Drive folder, and publishes articles as one commit to GitHub.
+ * a private Drive folder, and publishes articles and the list of dictionary
+ * topics on the home page, each as one commit to GitHub.
  * How to install it: see README.md in this folder.
  *
  * This file is public. Every secret lives in Script Properties, never here:
@@ -29,6 +30,9 @@ var TOKEN_RE = /^[a-z0-9]{8,40}$/;
 var IMAGE_RE = /^img-[a-z0-9]{6,20}\.(webp|jpg|png|gif)$/;
 var AUTO_THUMBS = ["thumb.jpg", "thumb.jpeg", "thumb.png", "thumb.webp", "thumb.gif", "thumb.svg"];
 var META_RE = /^\s*<!--\s*meta\s*(\{[\s\S]*?\})\s*-->\s*/;
+var TOPICS_FOLDER = "assets/data";
+var TOPICS_FILE = "topics.json";
+var MAX_TOPICS = 100;
 
 // ---------------------------------------------------------------------------
 // Run these two by hand from the Apps Script editor
@@ -90,7 +94,9 @@ var ACTIONS = {
   open: open_,
   saveDraft: saveDraft_,
   deleteDraft: deleteDraft_,
-  publish: publish_
+  publish: publish_,
+  topics: topics_,
+  saveTopics: saveTopics_
 };
 
 function doGet() {
@@ -810,22 +816,8 @@ function commitArticle_(doc, shas, force, draft, user) {
   }
   put("meta.json", metaFile_(oldMeta, doc, author));
 
-  var base = gh_("get", "/git/commits/" + head).tree.sha;
-  var newTree = gh_("post", "/git/trees", { base_tree: base, tree: tree }).sha;
-  var commit = head;
-  if (newTree !== base) {
-    commit = gh_("post", "/git/commits", {
-      message: "article: " + (entries.length ? "update " : "publish ") + folder + (user.contributorId ? " (" + user.contributorId + ")" : ""),
-      tree: newTree,
-      parents: [head]
-    }).sha;
-    try {
-      gh_("patch", "/git/refs/heads/" + branch_(), { sha: commit, force: false });
-    } catch (err) {
-      if (err.status === 422 || err.status === 409) return null;
-      throw err;
-    }
-  }
+  var commit = commitTree_(head, tree, "article: " + (entries.length ? "update " : "publish ") + folder, user);
+  if (!commit) return null;
   var after = listDir_("articles/" + folder, commit);
   return {
     folder: folder,
@@ -835,6 +827,28 @@ function commitArticle_(doc, shas, force, draft, user) {
     files: after.map(function (e) { return e.name; }),
     assetBase: assetBase_(commit, folder)
   };
+}
+
+/**
+ * One commit with these files on top of head. Returns the newest commit, or
+ * null when someone else moved the branch in the meantime (try again).
+ */
+function commitTree_(head, tree, message, user) {
+  var base = gh_("get", "/git/commits/" + head).tree.sha;
+  var newTree = gh_("post", "/git/trees", { base_tree: base, tree: tree }).sha;
+  if (newTree === base) return head;
+  var commit = gh_("post", "/git/commits", {
+    message: message + (user.contributorId ? " (" + user.contributorId + ")" : ""),
+    tree: newTree,
+    parents: [head]
+  }).sha;
+  try {
+    gh_("patch", "/git/refs/heads/" + branch_(), { sha: commit, force: false });
+  } catch (err) {
+    if (err.status === 422 || err.status === 409) return null;
+    throw err;
+  }
+  return commit;
 }
 
 /** Same layout as the hand-written files. \u003e keeps "-->" in a title from ending the comment. */
@@ -852,6 +866,67 @@ function metaFile_(oldMeta, doc, author) {
   if (doc.cover && AUTO_THUMBS.indexOf(doc.cover) === -1) meta.thumbnail = doc.cover;
   else delete meta.thumbnail;
   return JSON.stringify(meta, null, 2) + "\n";
+}
+
+// ---------------------------------------------------------------------------
+// Dictionary topics on the home page (assets/data/topics.json)
+// ---------------------------------------------------------------------------
+
+function topics_() {
+  var file = readTopics_(headSha_());
+  return { topics: cleanTopics_(JSON.parse(file.text)), rev: file.rev };
+}
+
+/** rev is the version of the file, used to detect that somebody else changed it. */
+function readTopics_(commit) {
+  var entry = (listDir_(TOPICS_FOLDER, commit) || []).filter(function (e) { return e.name === TOPICS_FILE; })[0];
+  return entry ? { text: readBlobs_([entry.sha])[0], rev: entry.sha } : { text: "[]", rev: "" };
+}
+
+function saveTopics_(req, user) {
+  var topics = cleanTopics_(req.topics);
+  var names = topics.map(function (topic) { return topic.title.en.toLowerCase(); });
+  names.forEach(function (name, i) {
+    if (!name || names.indexOf(name) !== i) throw appError_("bad_request", "topic " + (i + 1));
+  });
+  var text = JSON.stringify(topics, null, 2) + "\n";
+  return withLock_(function () {
+    for (var attempt = 0; attempt < 4; attempt++) {
+      var head = headSha_();
+      var file = readTopics_(head);
+      // Also the case when an earlier try did arrive but its answer got lost.
+      if (file.text === text) return { topics: topics, rev: file.rev };
+      if (file.rev !== req.rev && req.force !== true) throw appError_("conflict");
+      var tree = [{ path: TOPICS_FOLDER + "/" + TOPICS_FILE, mode: "100644", type: "blob", content: text }];
+      var commit = commitTree_(head, tree, "topics: update", user);
+      if (commit) {
+        log_(user.email, "topik", topics.length + " topik");
+        return { topics: topics, rev: readTopics_(commit).rev };
+      }
+    }
+    throw appError_("busy");
+  });
+}
+
+/** Every field in its expected shape, whatever the browser or a hand-edited file contains. */
+function cleanTopics_(raw) {
+  if (!Array.isArray(raw)) throw appError_("bad_request", "topics");
+  if (raw.length > MAX_TOPICS) throw appError_("too_big", raw.length + " topics");
+  return raw.map(function (topic) {
+    topic = topic || {};
+    return {
+      icon: /^[a-z]{1,20}$/.test(topic.icon) ? topic.icon : "dictionary",
+      color: /^(accent(-\d{1,2})?|#[0-9a-f]{6})$/.test(topic.color) ? topic.color : "accent",
+      title: cleanTexts_(topic.title, 60),
+      desc: cleanTexts_(topic.desc, 120)
+    };
+  });
+}
+
+function cleanTexts_(raw, max) {
+  var texts = {};
+  LANGS.forEach(function (lang) { texts[lang] = oneLine_(raw && raw[lang], max); });
+  return texts;
 }
 
 /** Private record of who published what. The commit itself is public, so it never holds an email. */

@@ -106,7 +106,7 @@
   var QUIZ_COLS = ["word", "stroke", "brief", "keyboard"];
   var QUIZ_MASK_COLS = ["word", "stroke", "brief", "keyboard"];
   var state = {
-    rows: [], topic: "", loadErrors: [], page: 1, langFilter: "all",
+    rows: [], topic: "", homeTopics: [], loadErrors: [], page: 1, langFilter: "all",
     showForeign: false,
     quiz: { active: false, display: "blur", cols: { word: false, stroke: false, brief: false, keyboard: false }, tableVisible: true },
     shuffle: { active: false, seed: 1 }
@@ -358,13 +358,7 @@
   }
   var TOPIC_LANG_COLS = ["en-Topic", "id-Topic", "my-Topic"];
   function rowTopicTriples(r) {
-    var lists = TOPIC_LANG_COLS.map(function (col) { return topicList(r[col]); });
-    var maxLen = Math.max(lists[0].length, lists[1].length, lists[2].length);
-    var triples = [];
-    for (var i = 0; i < maxLen; i++) {
-      triples.push({ en: lists[0][i] || "", id: lists[1][i] || "", ms: lists[2][i] || "" });
-    }
-    return triples;
+    return window.MskTopics.split(r["en-Topic"], r["id-Topic"], r["my-Topic"]);
   }
   function topicKeyFor(triple) {
     return (triple.en || triple.id || triple.ms || "").trim();
@@ -394,12 +388,27 @@
   function topicLabelField(lang) {
     return (lang === "id" || lang === "ms") ? lang : "en";
   }
+  /** The topic as the sheet spells it. A link may use any of its three names, in any letter case. */
+  function findTopic(name) {
+    var wanted = window.MskTopics.fold(name);
+    var registry = topicRegistry();
+    return Object.keys(registry).filter(function (key) {
+      return [key, registry[key].id, registry[key].ms].some(function (other) { return window.MskTopics.fold(other) === wanted; });
+    })[0] || name.trim();
+  }
+  function hasTopic(r, topic) {
+    var wanted = window.MskTopics.fold(topic);
+    return rowTopicKeys(r).some(function (key) { return window.MskTopics.fold(key) === wanted; });
+  }
   function topicLabel(key) {
     if (!key)
       return "";
     var rec = topicRegistry()[key];
-    if (!rec)
-      return key;
+    if (!rec) {
+      // Nothing in the sheet has this topic yet, but the home page may know its name.
+      var home = state.homeTopics.filter(function (topic) { return window.MskTopics.fold(topic.title.en) === window.MskTopics.fold(key); })[0];
+      return home ? window.MskTopics.text(home.title) : key;
+    }
     var field = topicLabelField((window.i18n && window.i18n.lang) ? window.i18n.lang() : "en");
     return rec[field] || rec.en || rec.id || rec.ms || key;
   }
@@ -484,7 +493,7 @@
     var filter = state.langFilter;
     var s = readSearchState();
     var filtered = state.rows.filter(function (r) {
-      var matchesTopic = !state.topic || rowTopicKeys(r).indexOf(state.topic) !== -1;
+      var matchesTopic = !state.topic || hasTopic(r, state.topic);
       var matchesLang = matchesLangFilter(r, filter);
       var matchesForeignVisibility = state.showForeign || !isForeignOnlyRow(r);
       return matchesTopic && matchesLang && matchesForeignVisibility && rowMatchesSearch(r, cols, s, filter);
@@ -528,6 +537,15 @@
       }
       tbody.appendChild(card);
     });
+    renderActiveTopic();
+    if (state.topic && !state.loadErrors.length && !state.rows.some(function (r) { return hasTopic(r, state.topic); })) {
+      var showAll = el("button", { type: "button", class: "btn", text: t("dict.topic.clear", "Show all words") });
+      showAll.addEventListener("click", function () { setTopic(""); });
+      tbody.appendChild(el("div", { class: "article-empty" }, [
+        el("p", { text: t("dict.topic.empty", "No words on “{topic}” yet.").replace("{topic}", topicLabel(state.topic)) }),
+        showAll
+      ]));
+    }
     renderPagination(totalPages);
     applyQuizWrapClasses();
     if (status) {
@@ -537,7 +555,6 @@
       var searchText = searchSummaryText(s);
       var summary = (filtered.length > PAGE_SIZE ? rangeStart + "–" + rangeEnd + " " + t("dict.status.from", "of") + " " : "") +
         filtered.length + " " + t("dict.status.entries", "entries") +
-        (state.topic ? " · " + t("dict.status.topic", "topic") + ": " + topicLabel(state.topic) : "") +
         (searchText ? " · " + t("dict.status.search", "search") + ": " + searchText : "");
       if (state.loadErrors.length) {
         summary += " · " + t("dict.status.sheeterror", "Some data failed to load") + ": " + state.loadErrors.join(", ");
@@ -546,51 +563,18 @@
       status.textContent = summary;
     }
   }
-  function paginationRange(current, total) {
-    var delta = 1;
-    var range = [];
-    for (var i = 1; i <= total; i++) {
-      if (i === 1 || i === total || (i >= current - delta && i <= current + delta)) {
-        range.push(i);
-      }
-    }
-    var withDots = [];
-    var prev = null;
-    range.forEach(function (p) {
-      if (prev !== null && p - prev > 1)
-        withDots.push("…");
-      withDots.push(p);
-      prev = p;
-    });
-    return withDots;
+  /** The topic that is filtered on, as a button that shows all words again. */
+  function renderActiveTopic() {
+    var button = document.getElementById("dictActiveTopic");
+    button.hidden = !state.topic;
+    button.textContent = topicLabel(state.topic);
+    button.append(window.mskIcon("close"));
+    button.setAttribute("aria-label", topicLabel(state.topic) + " — " + t("dict.topic.clear", "Show all words"));
   }
   function renderPagination(totalPages) {
     var wrap = document.getElementById("dictPagination");
-    if (!wrap)
-      return;
-    wrap.innerHTML = "";
-    if (totalPages <= 1)
-      return;
-    var prev = el("button", { class: "page-btn", text: "‹", "aria-label": "Previous page" });
-    prev.disabled = state.page <= 1;
-    prev.addEventListener("click", function () { if (state.page > 1)
-      setPage(state.page - 1); });
-    wrap.appendChild(prev);
-    paginationRange(state.page, totalPages).forEach(function (p) {
-      if (p === "…") {
-        wrap.appendChild(el("span", { class: "page-ellipsis", text: "…" }));
-        return;
-      }
-      var btn = el("button", { class: "page-btn" + (p === state.page ? " active" : ""), text: String(p) });
-      if (p !== state.page)
-        btn.addEventListener("click", function () { setPage(p); });
-      wrap.appendChild(btn);
-    });
-    var next = el("button", { class: "page-btn", text: "›", "aria-label": "Next page" });
-    next.disabled = state.page >= totalPages;
-    next.addEventListener("click", function () { if (state.page < totalPages)
-      setPage(state.page + 1); });
-    wrap.appendChild(next);
+    if (wrap)
+      window.mskPagination(wrap, state.page, totalPages, setPage);
   }
   function markQuizCell(td, colKey) {
     td.setAttribute("data-col", colKey);
@@ -656,7 +640,7 @@
       state.rows = allRows;
       state.loadErrors = errors;
       var params = new URLSearchParams(location.search);
-      state.topic = params.get("topic") || "";
+      state.topic = findTopic(params.get("topic") || "");
       var wordsParam = params.get("words");
       if (wordsParam === "id" || wordsParam === "ms" || wordsParam === "foreign")
         state.langFilter = wordsParam;
@@ -691,6 +675,12 @@
     var simpleInput = document.getElementById("dictSearchSimple");
     if (query && simpleInput)
       simpleInput.value = query;
+    document.getElementById("dictActiveTopic").addEventListener("click", function () { setTopic(""); });
+    window.MskTopics.load().then(function (topics) {
+      state.homeTopics = topics;
+      if (state.topic)
+        renderTable();
+    }).catch(function () { });
     var searchIds = ["dictSearchSimple", "dictSearchWord", "dictSearchBrief", "dictSearchKeyboard", "dictSearchTopic", "dictSearchNotes"];
     searchIds.forEach(function (id) {
       var elx = document.getElementById(id);

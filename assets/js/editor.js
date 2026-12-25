@@ -14,6 +14,8 @@
 
   /** The open document, or null while the list is shown. See blankDoc(). */
   let cur = null;
+  /** The view of editor-topics.js. */
+  let topics = null;
   let started = false;
 
   // -------------------------------------------------------------------------
@@ -75,6 +77,7 @@
     $("edMessage").hidden = view !== "message";
     $("edList").hidden = view !== "list";
     $("edView").hidden = view !== "edit";
+    $("edTopics").hidden = view !== "topics";
     if (view === "message") $("edMessage").textContent = message;
   }
 
@@ -256,7 +259,7 @@
       notes: [article.date, article.titles ? Object.keys(article.titles).join(", ").toUpperCase() : t("editor.list.processing")]
     }));
     $("edListBody").replaceChildren(
-      ...(data.error ? [el("p", { class: "ed-notice ed-notice--warn" }, errorText(data.error), " ", el("button", { type: "button", class: "ed-linkbtn", onclick: openList }, t("editor.retry")))] : []),
+      ...(data.error ? [noticeBox(errorText(data.error), { label: t("editor.retry"), run: openList }, true)] : []),
       listSection(t("editor.list.drafts"), drafts, t("editor.list.empty-drafts")),
       ...(data.error ? [] : [listSection(t("editor.list.published"), articles, t("articles.empty"))]));
     show("list");
@@ -372,14 +375,20 @@
     window.scrollTo(0, 0);
   }
 
+  function noticeBox(text, action, warn) {
+    return el("p", { class: "ed-notice" + (warn ? " ed-notice--warn" : "") }, text, " ",
+      action && (action.href
+        ? el("a", { href: action.href }, action.label)
+        : el("button", { type: "button", class: "ed-linkbtn", onclick: action.run }, action.label)));
+  }
+
   function addNotice(id, text, action, warn) {
     const old = $("edNotices").querySelector('[data-id="' + id + '"]');
     if (old) old.remove();
     if (!text) return;
-    $("edNotices").append(el("p", { class: "ed-notice" + (warn ? " ed-notice--warn" : ""), "data-id": id }, text, " ",
-      action && (action.href
-        ? el("a", { href: action.href }, action.label)
-        : el("button", { type: "button", class: "ed-linkbtn", onclick: action.run }, action.label))));
+    const box = noticeBox(text, action, warn);
+    box.dataset.id = id;
+    $("edNotices").append(box);
   }
 
   async function confirmDiscard(label) {
@@ -675,7 +684,6 @@
   // -------------------------------------------------------------------------
 
   const ICONS = {
-    back: '<path d="M15 5l-7 7 7 7"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     h2: '<path d="M4 6v12M12 6v12M4 12h8"/><path d="M16 11a2.5 2.5 0 115 0c0 2.5-5 4-5 7h5"/>',
     h3: '<path d="M4 6v12M12 6v12M4 12h8"/><path d="M16.5 9.5a2.2 2.2 0 114 1.5c-.4.8-1.3 1-2 1 1 0 2.7.5 2.7 2.7a2.6 2.6 0 01-5 .8"/>',
@@ -1108,7 +1116,6 @@
     $("edSave").addEventListener("click", saveDraft);
     $("edPublish").addEventListener("click", publish);
     $("edNew").addEventListener("click", newDoc);
-    $("edBack").append(icon(ICONS.back));
     $("edBack").addEventListener("click", event => {
       event.preventDefault();
       location.hash = "";
@@ -1139,14 +1146,17 @@
   async function route() {
     await saveLocal();
     const id = location.hash.slice(1);
-    if (ID_RE.test(id)) openDoc(id);
-    else openList();
+    if (ID_RE.test(id)) return openDoc(id);
+    if (id !== "topics") return openList();
+    closeEditors();
+    topics.open();
   }
 
   function start() {
     if (!config.apiUrl || !config.googleClientId) return show("message", t("editor.setup"));
     buildToolbar();
     bindFields();
+    topics = window.MskEditorTopics({ $, t, el, ask, showError, errorText, noticeBox, request, show });
     followKeyboard();
     window.addEventListener("hashchange", route);
     document.addEventListener("visibilitychange", () => { if (document.hidden) saveLocal(); });
@@ -1167,5 +1177,6 @@
     });
     if (cur) $("edExcerptLabel").textContent = t("editor.excerpt", { lang: cur.lang.toUpperCase() });
     else if (!$("edList").hidden) openList();
+    else if (!$("edTopics").hidden) topics.render();
   });
 })();

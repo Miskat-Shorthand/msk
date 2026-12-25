@@ -128,21 +128,6 @@
       wrap.appendChild(btn);
     });
   }
-  function paginationRange(current, total) {
-    var delta = 1, range = [];
-    for (var i = 1; i <= total; i++) {
-      if (i === 1 || i === total || (i >= current - delta && i <= current + delta))
-        range.push(i);
-    }
-    var withDots = [], prev = null;
-    range.forEach(function (p) {
-      if (prev !== null && p - prev > 1)
-        withDots.push("…");
-      withDots.push(p);
-      prev = p;
-    });
-    return withDots;
-  }
   var tagObserver = null;
   function fitTags(row) {
     var pills = Array.prototype.slice.call(row.querySelectorAll("a.article-tag-pill"));
@@ -224,7 +209,7 @@
     return card;
   }
   function renderList() {
-    fetchIndex().then(function (allEntries) {
+    return fetchIndex().then(function (allEntries) {
       var listEl = document.getElementById("articleList");
       var pagEl = document.getElementById("articlePagination");
       if (!listEl)
@@ -248,32 +233,10 @@
       pageEntries.forEach(function (entry) { listEl.appendChild(renderCard(entry)); });
       watchTagRows(listEl);
       if (pagEl) {
-        pagEl.innerHTML = "";
-        if (total > 1) {
-          var prev = el("button", { class: "page-btn", "aria-label": "Previous page" }, []);
-          prev.textContent = "\u2039";
-          if (listState.page <= 1)
-            prev.disabled = true;
-          prev.addEventListener("click", function () { listState.page--; renderList(); });
-          pagEl.appendChild(prev);
-          paginationRange(listState.page, total).forEach(function (p) {
-            if (p === "…") {
-              pagEl.appendChild(text("span", "page-ellipsis", "…"));
-              return;
-            }
-            var btn = el("button", { class: "page-btn" + (p === listState.page ? " active" : "") }, []);
-            btn.textContent = String(p);
-            if (p !== listState.page)
-              btn.addEventListener("click", function () { listState.page = p; renderList(); });
-            pagEl.appendChild(btn);
-          });
-          var next = el("button", { class: "page-btn", "aria-label": "Next page" }, []);
-          next.textContent = "\u203a";
-          if (listState.page >= total)
-            next.disabled = true;
-          next.addEventListener("click", function () { listState.page++; renderList(); });
-          pagEl.appendChild(next);
-        }
+        window.mskPagination(pagEl, listState.page, total, function (page) {
+          listState.page = page;
+          return renderList();
+        });
       }
     });
   }
@@ -366,7 +329,7 @@
     var section = document.getElementById("articleMore");
     if (!section)
       return;
-    var list = section.querySelector(".link-panel");
+    var list = section.querySelector(".article-rows");
     var others = entries.filter(function (e) { return e.slug !== slug; }).slice(0, MORE_LIMIT);
     list.innerHTML = "";
     others.forEach(function (entry) { list.appendChild(articleRow(entry)); });

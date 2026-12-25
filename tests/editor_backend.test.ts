@@ -73,7 +73,7 @@ describe("sign-in and whitelist", () => {
         const [body = "", signature = ""] = token.split(".");
         const forged = `${Buffer.from(JSON.stringify({ email: "writerone@gmail.com", exp: 9e15 })).toString("base64url")}.${signature}`;
         const expired = backend.sandbox["makeSession_"]("writerone@gmail.com", Date.now() - 1);
-        for (const action of ["list", "open", "saveDraft", "deleteDraft", "publish"]) {
+        for (const action of ["list", "open", "saveDraft", "deleteDraft", "publish", "topics", "saveTopics"]) {
             for (const bad of [undefined, "", "x.y", `${body}.`, forged, expired]) {
                 assert.equal(backend.post({ action, token: bad }).code, "auth", `${action} with ${bad}`);
             }
@@ -219,6 +219,64 @@ describe("drafts", () => {
         token = backend.signIn("two@example.com");
         assert.equal(publish("n-abcdefgh", newDoc()).ok, true);
         assert.match(backend.github.read("articles/2026-02-03-new-one/meta.json") ?? "", /"author": "K001"/);
+    });
+});
+
+describe("dictionary topics on the home page", () => {
+    const FILE = "assets/data/topics.json";
+    const topic = (name: string, over: Record<string, unknown> = {}) =>
+        ({ icon: "star", color: "accent-3", title: { en: name, id: "", ms: "" }, desc: { en: "", id: "", ms: "" }, ...over });
+    const read = () => backend.post({ action: "topics", token }).data;
+    const save = (topics: unknown, over: Record<string, unknown> = {}) => backend.post({ action: "saveTopics", token, topics, rev: read().rev, ...over });
+    const published = () => JSON.parse(backend.github.read(FILE) ?? "null");
+
+    test("reads and saves the list as one commit without an email address", () => {
+        assert.deepEqual(plain(read()), { topics: [], rev: "" });
+        const list = [topic("Basics"), topic("Food & Drink", { color: "#e0447c" })];
+        const reply = save(list);
+        assert.equal(reply.ok, true, JSON.stringify(reply));
+        assert.deepEqual(published(), list);
+        assert.deepEqual(plain(read()), plain(reply.data));
+        assert.equal(backend.github.commits.get(backend.github.head)?.message, "topics: update (K001)");
+        assert.deepEqual(plain(backend.log).map(row => row.slice(1)), [["writerone@gmail.com", "topik", "2 topik"]]);
+        assert.equal(save([list[1]]).ok, true);
+        assert.deepEqual(published(), [list[1]]);
+    });
+
+    test("the file in the repository survives a round trip unchanged", () => {
+        const text = readText(FILE);
+        backend.github.push("real list", { [FILE]: text });
+        assert.equal(save(read().topics.concat(topic("Zzz"))).ok, true);
+        assert.equal(save(read().topics.slice(0, -1)).ok, true);
+        assert.equal(backend.github.read(FILE), text);
+    });
+
+    test("somebody else's newer list is a conflict unless forced; a repeated request is not", () => {
+        const { rev } = save([topic("One")]).data;
+        backend.github.push("other", { [FILE]: JSON.stringify([topic("Theirs")]) });
+        assert.equal(save([topic("Mine")], { rev }).code, "conflict");
+        assert.equal(save([topic("Mine")], { rev, force: true }).ok, true);
+        const head = backend.github.head;
+        assert.equal(save([topic("Mine")], { rev }).ok, true);
+        assert.equal(backend.github.head, head);
+    });
+
+    test("an unrelated push during the commit is kept", () => {
+        backend.github.beforeRefUpdate = () => backend.github.push("sync units", { "assets/units-index.json": "[]" });
+        assert.equal(save([topic("One")]).ok, true);
+        assert.equal(backend.github.read("assets/units-index.json"), "[]");
+        assert.equal(published().length, 1);
+    });
+
+    test("needs one name per topic and never stores anything unexpected", () => {
+        const code = (topics: unknown) => save(topics).code;
+        assert.equal(code([topic("")]), "bad_request");
+        assert.equal(code([topic("Food"), topic(" food ")]), "bad_request");
+        assert.equal(code("nope"), "bad_request");
+        assert.equal(code(Array.from({ length: 101 }, (_, i) => topic(`T${i}`))), "too_big");
+        assert.equal(published(), null);
+        assert.equal(save([{ title: { en: " A\n B ", id: 5 }, icon: "../x", color: "red;}", evil: "<script>" }]).ok, true);
+        assert.deepEqual(published(), [{ icon: "dictionary", color: "accent", title: { en: "A B", id: "5", ms: "" }, desc: { en: "", id: "", ms: "" } }]);
     });
 });
 
