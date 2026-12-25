@@ -1,5 +1,25 @@
 [
   {
+    "slug": "halo",
+    "folder": "2026-12-25-halo",
+    "date": "2026-12-25",
+    "tags": [],
+    "thumbnail": null,
+    "author": null,
+    "langs": {
+      "en": {
+        "title": "Halo",
+        "excerpt": "Hia",
+        "readMins": 1
+      },
+      "id": {
+        "title": "HALO",
+        "excerpt": "IS",
+        "readMins": 1
+      }
+    }
+  },
+  {
     "slug": "style-showcase",
     "folder": "2026-09-02-style-showcase",
     "date": "2026-09-02",

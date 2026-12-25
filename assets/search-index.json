@@ -2,6 +2,23 @@
   "version": 1,
   "articles": [
     {
+      "slug": "halo",
+      "date": "2026-12-25",
+      "tags": [],
+      "langs": {
+        "en": {
+          "title": "Halo",
+          "excerpt": "Hia",
+          "body": "Hia"
+        },
+        "id": {
+          "title": "HALO",
+          "excerpt": "IS",
+          "body": "IS"
+        }
+      }
+    },
+    {
       "slug": "style-showcase",
       "date": "2026-09-02",
       "tags": [
